@@ -166,8 +166,8 @@ function render(){
  $('stats').innerHTML=[['إجمالي السجلات',list.length],['أيام الحضور',present],['التأخيرات',late],['أيام بدون بصمة',abs],['البصمات المكررة',dup],['الإجازات',leave]].map(([k,v])=>'<div class="stat"><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
  $('dashBars').innerHTML=[['حضور',present],['تأخير',late],['بدون بصمة',abs],['إجازات',leave],['تكرارات',dup]].map(([label,n])=>'<div class="barline"><span>'+label+'</span><div class="bartrack"><div class="barfill" style="width:'+Math.min(100,n/Math.max(1,list.length)*100)+'%"></div></div><b>'+n+'</b></div>').join('');$('tabs').innerHTML=tabs.map(([id,label])=>'<button data-tab="'+id+'" class="'+(id===currentTab?'active':'')+'">'+label+'</button>').join('');
  const rows=getRows(list),summary=currentTab==='summary',heads=summary?['الموظف','أيام الحضور','مرات التأخير','دقائق التأخير','غياب/بدون بصمة','عدد التكرارات','أيام الإجازة']:['الموظف','القسم','التاريخ','بداية العمل','نهاية العمل','الحضور','الانصراف','كل البصمات المقروءة','التأخير بالدقائق','الخروج المبكر','عدد التكرارات','الحالة','نقص البصمة','الملاحظات'];
- displayRows=[heads,...rows];$('count').textContent='عدد النتائج: '+rows.length;
- $('table').innerHTML='<thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+escapeHTML(v)+'</td>').join('')+'</tr>').join('')+'</tbody>';
+ const detailed=summary?rows:list.filter(x=>getRows([x]).length).map(x=>[x.name,x.department||'عام',x.day,hm(x.shiftStart),hm(x.shiftEnd),hm(x.first),hm(x.last),x.raw.map(hm).join(' | '),x.late,x.early,x.duplicateCount,x.status,x.missing,x.note,'اضغط للتعديل']);displayRows=[heads,...detailed];$('count').textContent='عدد النتائج: '+detailed.length;
+ $('table').innerHTML='<thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+detailed.map((r,i)=>'<tr data-record="'+i+'">'+r.map(v=>'<td>'+escapeHTML(v)+'</td>').join('')+'</tr>').join('')+'</tbody>';
 }
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){currentTab=b.dataset.tab;render()}};
 ['search','filterFrom','filterTo'].forEach(id=>$(id).addEventListener('input',render));
