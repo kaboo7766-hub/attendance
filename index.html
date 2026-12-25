@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كشف البصمة الشهري</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{color-scheme:light;--bg:#eef2f3;--card:#fff;--ink:#14272e;--line:#ccd8db;--main:#0b6e75;--on:#fff;--late:#a85b00;--miss:#b3263a}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1c21;--card:#172a31;--ink:#e6eff1;--line:#2e454e;--main:#4fc3c9;--on:#06282b;--late:#ffb454;--miss:#ff7b8a}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1000px;margin:auto;padding:16px}
+h1{font-size:1.6rem;margin:8px 0;border-bottom:4px solid var(--main)}
+section{background:var(--card);padding:14px;margin-block:12px;border-radius:8px}
+label{display:inline-flex;flex-direction:column;margin:4px 0 4px 12px;font-size:.9rem}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}
+button.on,.go{background:var(--main);color:var(--on);border-color:var(--main)}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.wrap{overflow:auto;max-height:65vh}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right}
+th{position:sticky;top:0;background:var(--card)}
+.late{color:var(--late);font-weight:600}.miss{color:var(--miss);font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>كشف البصمة الشهري</h1>
+<section>
+<label>شيت البصمة (Excel أو CSV)<input type="file" id="file" accept=".xlsx,.xls,.csv"></label>
+<p>الملف بيتقري على جهازك بس ومش بيترفع على أي سيرفر.</p>
+</section>
+<section id="setup" hidden>
+<label>عمود اسم أو كود الموظف<select id="cName"></select></label>
+<label>عمود التاريخ<select id="cDate"></select></label>
+<div>أعمدة الوقت (علّم على كل أعمدة البصمة): <div id="cTimes"></div></div>
+<label>ميعاد الحضور<input type="time" id="start" value="08:00"></label>
+<label>ميعاد الانصراف<input type="time" id="end" value="20:00"></label>
+<label>سماح التأخير (دقيقة)<input type="number" id="grace" value="15" min="0"></label>
+<label>نزول الأجازة من<input type="time" id="ls" value="12:00"></label>
+<label>إلى<input type="time" id="le" value="14:00"></label>
+<label>الرجوع من الأجازة من<input type="time" id="rs" value="10:00"></label>
+<label>إلى<input type="time" id="re" value="11:00"></label>
+<button class="go" id="run">افرز الشيت</button>
+</section>
+<section id="out" hidden>
+<div id="tabs"></div>
+<input id="q" placeholder="ابحث باسم الموظف">
+<button id="dl">تنزيل القسم ده Excel</button>
+<p id="count"></p>
+<div class="wrap"><table id="tbl"></table></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let head=[],rows=[],days=[],tab=0,view=[];
+const TABS=['الكل','الحضور','الانصراف','التأخير','نسيان البصمة','ملخص الموظفين','الأجازات'];
+const digits=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const pad=n=>String(n).padStart(2,'0');
+const hm=m=>m==null?'—':pad(Math.floor(m/60))+':'+pad(m%60);
+
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer());
+    const all=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+    let h=all.slice(0,15).findIndex(r=>r.some(c=>/اسم|كود|name|emp|AC-No/i.test(c)));
+    if(h<0)h=0;
+    head=Array.from(all[h]||[],(c,i)=>String(c||'عمود '+(i+1)));
+    rows=all.slice(h+1).filter(r=>r.some(c=>c!==''));
+    if(!rows.length)throw 0;
+    const opts=head.map((c,i)=>`<option value="${i}">${esc(c)}</option>`).join('');
+    const find=re=>Math.max(0,head.findIndex(c=>re.test(c)));
+    $('cName').innerHTML=$('cDate').innerHTML=opts;
+    $('cName').value=head.some(c=>/اسم|name/i.test(c))?find(/اسم|name/i):find(/كود|emp|no|id/i);
+    $('cDate').value=find(/تاريخ|date|time/i);
+    $('cTimes').innerHTML=head.map((c,i)=>`<label><span><input type="checkbox" value="${i}" ${/وقت|حضور|انصراف|دخول|خروج|time|clock|in$|out$/i.test(c)?'checked':''}> ${esc(c)}</span></label>`).join('');
+    $('setup').hidden=false;$('out').hidden=true;
+  }catch(err){alert('مقدرتش أقرا الملف. اتأكد إن أول ورقة فيها صف عناوين وبيانات.')}
+};
+
+function date(v){
+  if(typeof v==='number')return new Date(Math.round((Math.floor(v)-25569)*864e5)).toISOString().slice(0,10);
+  const s=digits(v);let m=s.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if(m)return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  m=s.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/); // يوم/شهر/سنة
+  return m?`${m[3]}-${pad(m[2])}-${pad(m[1])}`:'';
+}
+function times(v){
+  if(typeof v==='number'){const f=v%1;return f?[Math.round(f*1440)]:[]}
+  return [...digits(v).matchAll(/(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm|ص|م)?/gi)].map(m=>{
+    let h=+m[1];const p=(m[3]||'').toLowerCase();
+    if(p){h%=12;if(p==='pm'||p==='م')h+=12}
+    return h*60+ +m[2];
+  });
+}
+const mins=id=>times($(id).value)[0];
+
+$('run').onclick=()=>{
+  const n=+$('cName').value,d=+$('cDate').value,cols=[...$('cTimes').querySelectorAll(':checked')].map(x=>+x.value);
+  if(!cols.length)return alert('علّم على عمود وقت واحد على الأقل.');
+  const S=mins('start'),E=mins('end'),G=+$('grace').value,map=new Map();
+  for(const r of rows){
+    const name=String(r[n]??'').trim(),day=date(r[d]??'');
+    if(!name||!day)continue;
+    const k=name+'|'+day;
+    if(!map.has(k))map.set(k,{name,day,t:[]});
+    cols.forEach(c=>map.get(k).t.push(...times(r[c]??'')));
+  }
+  days=[...map.values()].map(x=>{
+    const t=x.t.sort((a,b)=>a-b);let i=null,o=null,miss='';
+    if(!t.length)miss='مفيش بصمة خالص';
+    else if(t[t.length-1]-t[0]<60){ // بصمة واحدة أو مكررة
+      if(Math.abs(t[0]-S)<=Math.abs(t[0]-E)){i=t[0];miss='نسي بصمة الانصراف'}
+      else{o=t[0];miss='نسي بصمة الحضور'}
+    }else{i=t[0];o=t[t.length-1]}
+    return {...x,i,o,miss,late:i!=null&&i>S+G?i-S:0,early:o!=null&&o<E?E-o:0};
+  }).sort((a,b)=>a.name.localeCompare(b.name,'ar')||a.day.localeCompare(b.day));
+  const LS=mins('ls'),LE=mins('le'),RS=mins('rs'),RE=mins('re'),prev={};
+  for(const x of days){
+    x.note='';
+    if(!x.t.length)continue;
+    const p=prev[x.name];
+    const back=p?(p.leave||(Date.parse(x.day)-Date.parse(p.day))/864e5>1):(x.i>=RS&&x.i<=RE);
+    if(x.i!=null&&back){x.late=x.i>RE?x.i-RE:0;x.note='رجوع من أجازة'}
+    if(x.o!=null&&x.o>=LS-G&&x.o<=LE+G){x.early=0;x.leave=true;x.note+=(x.note?' + ':'')+'نزول أجازة'}
+    prev[x.name]=x;
+  }
+  if(!days.length)return alert('مفيش سجلات. راجع عمود الاسم وعمود التاريخ.');
+  $('out').hidden=false;render();
+};
+
+function table(){
+  const q=$('q').value.trim(),list=days.filter(x=>x.name.includes(q));
+  const base=x=>[x.name,x.day];
+  if(tab===1)return [['الموظف','التاريخ','الحضور'],list.filter(x=>x.i!=null).map(x=>[...base(x),hm(x.i)])];
+  if(tab===2)return [['الموظف','التاريخ','الانصراف','انصراف بدري (دقيقة)'],list.filter(x=>x.o!=null).map(x=>[...base(x),hm(x.o),x.early])];
+  if(tab===3)return [['الموظف','التاريخ','الحضور','التأخير (دقيقة)'],list.filter(x=>x.late).map(x=>[...base(x),hm(x.i),x.late])];
+  if(tab===4)return [['الموظف','التاريخ','الحالة'],list.filter(x=>x.miss).map(x=>[...base(x),x.miss])];
+  if(tab===5){
+    const s={};
+    for(const x of list){
+      const a=s[x.name]||=[x.name,0,0,0,0];
+      if(x.t.length)a[1]++;
+      if(x.late){a[2]++;a[3]+=x.late}
+      if(x.miss)a[4]++;
+    }
+    return [['الموظف','أيام الحضور','مرات التأخير','دقايق التأخير','أيام نقص البصمة'],Object.values(s)];
+  }
+  if(tab===6)return [['الموظف','التاريخ','الحضور','الانصراف','الحالة'],list.filter(x=>x.note).map(x=>[...base(x),hm(x.i),hm(x.o),x.note])];
+  return [['الموظف','التاريخ','الحضور','الانصراف','التأخير (دقيقة)','ملاحظة'],list.map(x=>[...base(x),hm(x.i),hm(x.o),x.late,[x.miss,x.note].filter(Boolean).join(' - ')])];
+}
+function render(){
+  view=table();const [h,b]=view;
+  $('tabs').innerHTML=TABS.map((t,i)=>`<button data-i="${i}" class="${i===tab?'on':''}">${t}</button>`).join('');
+  $('count').textContent='عدد السجلات: '+b.length;
+  $('tbl').innerHTML='<tr>'+h.map(c=>`<th>${c}</th>`).join('')+'</tr>'+b.map(r=>'<tr>'+r.map((c,i)=>`<td class="${/دقيقة|دقايق/.test(h[i])&&c>0?'late':/نسي|مفيش/.test(c)&&i>1?'miss':''}">${esc(c)}</td>`).join('')+'</tr>').join('');
+}
+$('tabs').onclick=e=>{if(e.target.dataset.i){tab=+e.target.dataset.i;render()}};
+$('q').oninput=render;
+$('dl').onclick=()=>{
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([view[0],...view[1]]),TABS[tab]);
+  wb.Workbook={Views:[{RTL:true}]};
+  XLSX.writeFile(wb,TABS[tab]+'.xlsx');
+};
+</script>
+</body>
+</html>
