@@ -58,7 +58,7 @@ main{max-width:1180px;margin:20px auto;padding:0 15px}.panel{background:var(--ca
 <div class="navgrid noprint"><button class="navcard" data-jump="dashboard"><strong>لوحة المؤشرات</strong><small>ملخص الحالات</small></button><button class="navcard" data-jump="employeeSetup"><strong>إدارة الموظفين</strong><small>الأقسام والورديات</small></button><button class="navcard" data-jump="details"><strong>جدول تفاصيل البصمة</strong><small>كل الأوقات والسجلات</small></button></div><div class="panel" id="dashboard"><h2>لوحة المؤشرات الرئيسية</h2><div id="stats" class="stats"></div><h2 style="margin-top:18px">توزيع الحالات</h2><div id="dashBars" class="dashboard-bars"></div></div>
 <div class="panel" id="detailPanel">
 <div class="tabs noprint" id="tabs"></div>
-<div class="toolbar noprint"><input class="search" id="search" placeholder="ابحث باسم أو كود الموظف"><label class="field" style="margin:0">من <input id="filterFrom" type="date"></label><label class="field" style="margin:0">إلى <input id="filterTo" type="date"></label><button class="ghost" id="export">تصدير Excel</button><button class="ghost" id="print">طباعة التقرير</button></div>
+<div class="toolbar noprint"><input class="search" id="search" placeholder="ابحث باسم أو كود الموظف"><label class="field" style="margin:0">من <input id="filterFrom" type="date"></label><label class="field" style="margin:0">إلى <input id="filterTo" type="date"></label><button class="ghost" id="export">تصدير Excel</button><button class="ghost" id="exportPdf">تصدير PDF</button><button class="ghost" id="print">طباعة التقرير</button></div>
 <div class="toolbar noprint"><button id="exportAll">تصدير كل الأقسام في ملف واحد</button><button id="clearFilter">مسح الفلاتر</button><span id="count" class="muted right"></span></div>
 <div class="tablewrap" id="details"><table id="table"></table></div>
 </div>
@@ -186,7 +186,22 @@ function render(){
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){currentTab=b.dataset.tab;render()}};
 ['search','filterFrom','filterTo'].forEach(id=>$(id).addEventListener('input',render));
 $('export').onclick=()=>downloadSheet(displayRows,tabs.find(x=>x[0]===currentTab)[1]);
+$('exportPdf').onclick=()=>exportCurrentPDF();
 $('exportAll').onclick=()=>{const wb=XLSX.utils.book_new();for(const [id,label] of tabs){currentTab=id;const l=filtered();const rows=getRows(l),heads=id==='summary'?['الموظف','أيام الحضور','مرات التأخير','دقائق التأخير','غياب/بدون بصمة','عدد التكرارات','أيام الإجازة']:['الموظف','التاريخ','الحضور','الانصراف','وقت التأخير','وقت الحضور المبكر','الخروج المبكر','عدد التكرارات','الحالة','نقص البصمة','الملاحظات'];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([heads,...rows]),label.slice(0,31))}currentTab='all';render();XLSX.writeFile(wb,'تقرير_البصمة_كامل.xlsx')};
+function exportCurrentPDF(){
+ const title=tabs.find(x=>x[0]===currentTab)?.[1]||'تقرير البصمة';
+ const data=displayRows||[];
+ if(!data.length){alert('لا توجد بيانات لتصديرها');return;}
+ const popup=window.open('','_blank');
+ if(!popup){alert('اسمح بفتح النوافذ المنبثقة حتى يتم إنشاء ملف PDF');return;}
+ const head=data[0]||[],body=data.slice(1);
+ const table='<table><thead><tr>'+head.map(v=>'<th>'+escapeHTML(v)+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(v=>'<td>'+escapeHTML(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ popup.document.open();
+ popup.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;direction:rtl;color:#172033;padding:10px}h1{font-size:20px;margin:0 0 8px}p{font-size:11px;color:#555;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:10px}th,td{border:1px solid #9aa4b2;padding:6px 5px;text-align:center;vertical-align:middle;overflow-wrap:anywhere}th{background:#e8edf4;font-weight:bold}tr{page-break-inside:avoid}thead{display:table-header-group}@media print{body{padding:0}}</style></head><body><h1>'+escapeHTML(title)+'</h1><p>تقرير البصمة — تاريخ التصدير: '+new Date().toLocaleString('ar-EG')+'</p>'+table+'</body></html>');
+ popup.document.close();
+ popup.focus();
+ setTimeout(()=>popup.print(),500);
+}
 function downloadSheet(data,name){const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=data[0].map(()=>({wch:20}));XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31));XLSX.writeFile(wb,name+'.xlsx')}
 document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>{showView(b.dataset.jump==='employeeSetup'?'employees':b.dataset.jump==='details'?'details':'dashboard')}));
 function showView(view){const items=[...document.querySelectorAll('#sideLinks [data-view]')];items.forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('uploadSection').classList.toggle('hidden',view!=='upload');$('setup').classList.toggle('hidden',view!=='setup'||!rawRows.length);$('employeeSetup').classList.toggle('hidden',view!=='employees'||!rawRows.length);$('results').classList.toggle('hidden',!['dashboard','details','reports'].includes(view)||!records.length);$('dashboard').classList.toggle('hidden',view!=='dashboard');$('detailPanel').classList.toggle('hidden',!['details','reports'].includes(view));if(view==='reports')$('tabs').scrollIntoView({behavior:'smooth',block:'nearest'});window.scrollTo({top:0,behavior:'smooth'})}
