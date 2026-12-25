@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#102a43"><title>نظام إدارة البصمة والحضور</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#eef2f8;--card:#fff;--ink:#15243b;--muted:#65748b;--line:#dbe3ef;--main:#142b4e;--main2:#203f6b;--soft:#e8edf6;--green:#16845b;--greenbg:#e9f7f0;--amber:#a65b00;--amberbg:#fff4df;--red:#b4233b;--redbg:#fff0f2;--shadow:0 8px 28px #18324a0d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:#edf2f7;color:var(--ink);font-weight:700}button.primary{background:var(--main);color:white}button.ghost{background:var(--soft);color:var(--main2)}button.danger{background:var(--redbg);color:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}
@@ -24,6 +25,25 @@ main{max-width:1180px;margin:20px auto;padding:0 15px}.panel{background:var(--ca
 <h2>١. استيراد ملف البصمة</h2>
 <div class="filebox"><strong>اختر ملف Excel أو CSV</strong><p class="muted">تتم قراءة الملف محلياً على جهازك ولا يتم رفع بيانات الموظفين إلى خادم.</p><input type="file" id="file" accept=".xlsx,.xls,.csv"></div>
 <div id="fileInfo" class="muted" style="margin-top:9px">لم يتم تحميل ملف بعد.</div>
+</section>
+
+<section class="panel noprint" id="cloudSection">
+<h2>الأرشيف السحابي</h2>
+<p class="muted">سجّل الدخول بحسابك لعرض ملفات البصمة من أي جهاز. الملفات السحابية خاصة بحسابك فقط.</p>
+<div id="cloudAuth">
+<div class="grid">
+<label class="field">البريد الإلكتروني<input id="cloudEmail" type="email" autocomplete="username" placeholder="name@example.com"></label>
+<label class="field">كلمة المرور<input id="cloudPassword" type="password" autocomplete="current-password" placeholder="كلمة مرور حسابك"></label>
+</div>
+<div class="actions"><button class="primary" id="cloudSignIn">تسجيل الدخول</button><button class="ghost" id="cloudSignUp">إنشاء حساب جديد</button></div>
+</div>
+<div id="cloudSigned" class="hidden">
+<div class="toolbar"><span id="cloudUser" class="muted"></span><button class="ghost" id="cloudRefresh">تحديث الأرشيف</button><button class="danger" id="cloudSignOut">تسجيل الخروج</button></div>
+<div class="actions"><button class="primary" id="cloudMigrate">رفع الأرشيف المحلي إلى السحابة</button></div>
+<p class="muted">لن تُحذف النسخ المحلية عند الرفع. يمكنك فتح الملفات السحابية أو حذفها من حسابك.</p>
+</div>
+<div id="cloudStatus" class="notice" style="margin-top:10px">سجّل الدخول للاتصال بالأرشيف السحابي.</div>
+<div id="cloudArchiveList" class="employee-grid" style="margin-top:12px"></div>
 </section>
 <section class="panel noprint" id="archiveSection">
 <h2>أرشيف ملفات البصمة</h2><p class="muted">تُحفظ الملفات على هذا الجهاز ويمكن فتحها أو حذفها لاحقاً.</p>
@@ -116,7 +136,7 @@ async function archiveDelete(id){if(!confirm('حذف هذا الملف من ال
 async function archiveOpen(id){const item=(await archiveGetAll()).find(x=>x.id===id);if(!item)return;try{await loadAttendanceFile(new File([item.data],item.name,{type:item.type}));showView('setup')}catch(e){alert('تعذر فتح الملف المحفوظ.')}}
 async function renderArchive(){const root=$('archiveList');if(!root)return;try{const items=await archiveGetAll();root.innerHTML=items.length?items.map(x=>'<div class="employee-item"><strong>'+escapeHTML(x.name)+'</strong><small>'+new Date(x.added).toLocaleString('ar-EG')+' • '+(x.size/1024).toFixed(1)+' كيلوبايت</small><div class="toolbar" style="margin-top:8px"><button type="button" data-archive-open="'+x.id+'">فتح الملف</button><button type="button" data-archive-delete="'+x.id+'">حذف</button></div></div>').join(''):'<span class="muted">لا توجد ملفات محفوظة حتى الآن.</span>'}catch(e){root.textContent='تعذر تحميل الأرشيف على هذا المتصفح.'}}
 $('archiveList').addEventListener('click',e=>{const open=e.target.closest('[data-archive-open]'),del=e.target.closest('[data-archive-delete]');if(open)archiveOpen(open.dataset.archiveOpen);if(del)archiveDelete(del.dataset.archiveDelete)});
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{await loadAttendanceFile(f);await archiveSave(f)}catch(err){alert('تعذر قراءة الملف أو حفظه. تأكد من سلامة الملف ومساحة التخزين.')}});
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{await loadAttendanceFile(f);await archiveSave(f);if(cloudSession){try{await cloudArchiveUpload(f,true);cloudMessage('تم حفظ الملف محلياً ورفعه إلى السحابة.')}catch(cloudErr){cloudMessage('حُفظ الملف محلياً، لكن تعذر رفعه للسحابة: '+cloudErr.message,true);}}}catch(err){alert('تعذر قراءة الملف أو حفظه. تأكد من سلامة الملف ومساحة التخزين.')}});
 renderArchive();
 $('run').onclick=()=>{
  const nameCol=+$('cName').value,dateCol=+$('cDate').value,timeCols=[...$('timeCols').querySelectorAll('input:checked')].map(x=>+x.value);
