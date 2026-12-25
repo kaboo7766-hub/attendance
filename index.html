@@ -25,6 +25,10 @@ main{max-width:1180px;margin:20px auto;padding:0 15px}.panel{background:var(--ca
 <div class="filebox"><strong>اختر ملف Excel أو CSV</strong><p class="muted">تتم قراءة الملف محلياً على جهازك ولا يتم رفع بيانات الموظفين إلى خادم.</p><input type="file" id="file" accept=".xlsx,.xls,.csv"></div>
 <div id="fileInfo" class="muted" style="margin-top:9px">لم يتم تحميل ملف بعد.</div>
 </section>
+<section class="panel noprint" id="archiveSection">
+<h2>أرشيف ملفات البصمة</h2><p class="muted">تُحفظ الملفات على هذا الجهاز ويمكن فتحها أو حذفها لاحقاً.</p>
+<div id="archiveList" class="employee-grid"><span class="muted">جارٍ تحميل الأرشيف...</span></div>
+</section>
 <section id="setup" class="panel hidden noprint">
 <h2>٢. إعدادات التحليل المتقدم</h2>
 <div class="grid">
@@ -34,7 +38,7 @@ main{max-width:1180px;margin:20px auto;padding:0 15px}.panel{background:var(--ca
 <label class="field">نهاية الوردية<input id="end" type="time" value="22:00"></label>
 <label class="field">سماح التأخير بالدقائق<input id="grace" type="number" min="0" value="15"></label>
 <label class="field">بداية فترة نزول الإجازة<input id="leaveStart" type="time" value="14:00"></label>
-<label class="field">نهاية فترة نزول الإجازة<input id="leaveEnd" type="time" value="14:00"></label>
+<label class="field">نهاية فترة نزول الإجازة<input id="leaveEnd" type="time" value="16:00"></label>
 <label class="field">بداية فترة الرجوع من الإجازة<input id="returnStart" type="time" value="10:00"></label>
 <label class="field">نهاية فترة الرجوع من الإجازة<input id="returnEnd" type="time" value="11:00"></label>
 <label class="field">من تاريخ (اختياري لاستكمال الأيام)<input id="fromDate" type="date"></label>
@@ -89,24 +93,31 @@ const val=id=>{const v=$(id).value;const m=v.match(/^(\d{2}):(\d{2})$/);return m
 function buildEmployeeEditor(){const names=[...new Set(rawRows.map(r=>String(r[+$('cName').value]??'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));$('employeeEditor').innerHTML=names.map(name=>{const x=employeeSettings[name]||{};return '<div class="employee-item"><strong>'+escapeHTML(name)+'</strong><label class="field">القسم<input data-emp="'+escapeHTML(name)+'" data-key="department" value="'+escapeHTML(x.department||'عام')+'"></label><div class="grid"><label class="field">بداية العمل<input type="time" data-emp="'+escapeHTML(name)+'" data-key="start" value="'+(x.start||$('start').value)+'"></label><label class="field">نهاية العمل<input type="time" data-emp="'+escapeHTML(name)+'" data-key="end" value="'+(x.end||$('end').value)+'"></label></div></div>'}).join('')} $('employeeEditor').addEventListener('change',e=>{const el=e.target;if(el.dataset.emp){employeeSettings[el.dataset.emp]=employeeSettings[el.dataset.emp]||{};employeeSettings[el.dataset.emp][el.dataset.key]=el.value}});function loadSettings(){try{const s=JSON.parse(localStorage.getItem('attendanceSettings')||'{}');for(const [k,v] of Object.entries(s)){const el=$(k);if(el&&el.type!=='checkbox')el.value=v;else if(el)el.checked=!!v}}catch{}}
 function saveSettings(){const ids=['start','end','grace','leaveStart','leaveEnd','returnStart','returnEnd','fillMissing','detectDuplicates','autoLeave'];const s={};ids.forEach(id=>s[id]=$(id).type==='checkbox'?$(id).checked:$(id).value);localStorage.setItem('attendanceSettings',JSON.stringify(s));alert('تم حفظ الإعدادات على هذا الجهاز.')}
 loadSettings();
-$('file').addEventListener('change',async e=>{
- const f=e.target.files[0];if(!f)return;
- try{
-  const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer(),{cellDates:true});
-  const all=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
-  let hi=all.slice(0,20).findIndex(r=>r.some(c=>/اسم|كود|name|emp|AC-No|employee/i.test(String(c))));
-  if(hi<0)hi=0;headers=(all[hi]||[]).map((v,i)=>String(v||'عمود '+(i+1)));
-  rawRows=all.slice(hi+1).filter(r=>r.some(v=>v!==''&&v!=null));
-  if(!rawRows.length)throw Error('لا توجد بيانات');
-  const opts=headers.map((h,i)=>'<option value="'+i+'">'+escapeHTML(h)+'</option>').join('');
-  $('cName').innerHTML=opts;$('cDate').innerHTML=opts;
-  const find=re=>Math.max(0,headers.findIndex(h=>re.test(h)));
-  $('cName').value=find(/اسم|name|employee/i);$('cDate').value=find(/تاريخ|date/i);
-  $('timeCols').innerHTML=headers.map((h,i)=>'<label><input type="checkbox" value="'+i+'" '+(/وقت|حضور|انصراف|دخول|خروج|time|clock|in$|out$/i.test(h)?'checked':'')+'> '+escapeHTML(h)+'</label>').join('');
-  $('fileInfo').textContent='الملف: '+f.name+' — عدد الصفوف: '+rawRows.length+' — عدد الأعمدة: '+headers.length;
-  $('setup').classList.add('hidden');$('employeeSetup').classList.add('hidden');$('results').classList.add('hidden');buildEmployeeEditor();showView('setup');
- }catch(err){alert('تعذر قراءة الملف. تأكد من سلامة الملف ووجود صف عناوين وبيانات.')}
-});
+async function loadAttendanceFile(f){
+ const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer(),{cellDates:true});
+ const all=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+ let hi=all.slice(0,20).findIndex(r=>r.some(c=>/اسم|كود|name|emp|AC-No|employee/i.test(String(c))));
+ if(hi<0)hi=0;headers=(all[hi]||[]).map((v,i)=>String(v||'عمود '+(i+1)));
+ rawRows=all.slice(hi+1).filter(r=>r.some(v=>v!==''&&v!=null));
+ if(!rawRows.length)throw Error('لا توجد بيانات');
+ const opts=headers.map((h,i)=>'<option value="'+i+'">'+escapeHTML(h)+'</option>').join('');
+ $('cName').innerHTML=opts;$('cDate').innerHTML=opts;
+ const find=re=>Math.max(0,headers.findIndex(h=>re.test(h)));
+ $('cName').value=find(/اسم|name|employee/i);$('cDate').value=find(/تاريخ|date/i);
+ $('timeCols').innerHTML=headers.map((h,i)=>'<label><input type="checkbox" value="'+i+'" '+(/وقت|حضور|انصراف|دخول|خروج|time|clock|in$|out$/i.test(h)?'checked':'')+'> '+escapeHTML(h)+'</label>').join('');
+ $('fileInfo').textContent='الملف: '+f.name+' — عدد الصفوف: '+rawRows.length+' — عدد الأعمدة: '+headers.length;
+ $('setup').classList.add('hidden');$('employeeSetup').classList.add('hidden');$('results').classList.add('hidden');buildEmployeeEditor();showView('setup');
+}
+const ARCHIVE_DB='attendance-file-archive',ARCHIVE_STORE='files';
+function archiveDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(ARCHIVE_DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(ARCHIVE_STORE,{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function archiveSave(file){const db=await archiveDB(),item={id:Date.now()+'-'+Math.random().toString(36).slice(2),name:file.name,size:file.size,added:new Date().toISOString(),type:file.type||'',data:await file.arrayBuffer()};await new Promise((resolve,reject)=>{const tx=db.transaction(ARCHIVE_STORE,'readwrite');tx.objectStore(ARCHIVE_STORE).put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();await renderArchive()}
+async function archiveGetAll(){const db=await archiveDB(),items=await new Promise((resolve,reject)=>{const r=db.transaction(ARCHIVE_STORE).objectStore(ARCHIVE_STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});db.close();return items.sort((a,b)=>b.added.localeCompare(a.added))}
+async function archiveDelete(id){if(!confirm('حذف هذا الملف من الأرشيف نهائياً؟'))return;const db=await archiveDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ARCHIVE_STORE,'readwrite');tx.objectStore(ARCHIVE_STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();await renderArchive()}
+async function archiveOpen(id){const item=(await archiveGetAll()).find(x=>x.id===id);if(!item)return;try{await loadAttendanceFile(new File([item.data],item.name,{type:item.type}));showView('setup')}catch(e){alert('تعذر فتح الملف المحفوظ.')}}
+async function renderArchive(){const root=$('archiveList');if(!root)return;try{const items=await archiveGetAll();root.innerHTML=items.length?items.map(x=>'<div class="employee-item"><strong>'+escapeHTML(x.name)+'</strong><small>'+new Date(x.added).toLocaleString('ar-EG')+' • '+(x.size/1024).toFixed(1)+' كيلوبايت</small><div class="toolbar" style="margin-top:8px"><button type="button" data-archive-open="'+x.id+'">فتح الملف</button><button type="button" data-archive-delete="'+x.id+'">حذف</button></div></div>').join(''):'<span class="muted">لا توجد ملفات محفوظة حتى الآن.</span>'}catch(e){root.textContent='تعذر تحميل الأرشيف على هذا المتصفح.'}}
+$('archiveList').addEventListener('click',e=>{const open=e.target.closest('[data-archive-open]'),del=e.target.closest('[data-archive-delete]');if(open)archiveOpen(open.dataset.archiveOpen);if(del)archiveDelete(del.dataset.archiveDelete)});
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{await loadAttendanceFile(f);await archiveSave(f)}catch(err){alert('تعذر قراءة الملف أو حفظه. تأكد من سلامة الملف ومساحة التخزين.')}});
+renderArchive();
 $('run').onclick=()=>{
  const nameCol=+$('cName').value,dateCol=+$('cDate').value,timeCols=[...$('timeCols').querySelectorAll('input:checked')].map(x=>+x.value);
  if(!timeCols.length)return alert('حدد عمود وقت واحد على الأقل.');
@@ -142,7 +153,7 @@ $('run').onclick=()=>{
  if($('autoLeave').checked){
   const ls=val('leaveStart'),le=val('leaveEnd'),rs=val('returnStart'),re=val('returnEnd');let active={};
   for(const x of arr){
-   if(!active[x.name]&&x.last!=null&&x.last===ls&&x.last===le){active[x.name]=true;x.leave=true;x.note='نزول إجازة';}
+   if(!active[x.name]&&x.last!=null&&ls<=le&&x.last>=ls&&x.last<=le){active[x.name]=true;x.leave=true;x.note='نزول إجازة';}
    else if(active[x.name]){
     if(x.first!=null&&x.first>=rs&&x.first<=re){x.leave=true;x.note='رجوع من إجازة';active[x.name]=false;x.late=0}
     else if(x.generated||!x.unique.length){x.leave=true;x.status='إجازة';x.note='إجازة مستمرة حسب قاعدة البصمة'}
