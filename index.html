@@ -6,13 +6,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-:root{--bg:#f3f6fa;--card:#fff;--ink:#172b4d;--muted:#64748b;--line:#e2e8f0;--main:#176b87;--main2:#0f4c67;--soft:#e8f4f8;--green:#16845b;--greenbg:#e9f7f0;--amber:#a65b00;--amberbg:#fff4df;--red:#b4233b;--redbg:#fff0f2;--shadow:0 8px 28px #18324a0d}
+:root{--bg:#eef2f8;--card:#fff;--ink:#15243b;--muted:#65748b;--line:#dbe3ef;--main:#142b4e;--main2:#203f6b;--soft:#e8edf6;--green:#16845b;--greenbg:#e9f7f0;--amber:#a65b00;--amberbg:#fff4df;--red:#b4233b;--redbg:#fff0f2;--shadow:0 8px 28px #18324a0d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:#edf2f7;color:var(--ink);font-weight:700}button.primary{background:var(--main);color:white}button.ghost{background:var(--soft);color:var(--main2)}button.danger{background:var(--redbg);color:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}
-header{background:linear-gradient(120deg,#102a43,#176b87);color:white;padding:22px max(16px,calc((100% - 1180px)/2));box-shadow:var(--shadow)}header .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(1.3rem,3vw,2rem);margin:0}header p{margin:5px 0 0;color:#d7e9f0;font-size:.9rem}
+header{background:linear-gradient(120deg,#0b1830,#142b4e 58%,#24466f);color:white;padding:22px max(16px,calc((100% - 1180px)/2));box-shadow:var(--shadow)}header .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(1.3rem,3vw,2rem);margin:0}header p{margin:5px 0 0;color:#d7e9f0;font-size:.9rem}
 main{max-width:1180px;margin:20px auto;padding:0 15px}.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;margin:14px 0;box-shadow:var(--shadow)}.panel h2{font-size:1.08rem;margin:0 0 12px}.muted{color:var(--muted);font-size:.88rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px;margin:5px 0;font-size:.88rem;font-weight:700}.field input,.field select,.search{border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:white;color:var(--ink);min-width:0}.filebox{border:2px dashed #9bbbc8;background:#f4fafc;padding:18px;border-radius:14px;text-align:center}.filebox input{max-width:100%}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.stat{background:#f8fafc;border:1px solid var(--line);border-radius:13px;padding:12px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:1.55rem;margin-top:3px}.tabs{display:flex;gap:7px;overflow:auto;padding-bottom:6px}.tabs button{white-space:nowrap}.tabs button.active{background:var(--main);color:white}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.toolbar .search{flex:1;min-width:170px}.tablewrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:.87rem}th,td{padding:9px 11px;border-bottom:1px solid var(--line);text-align:right}th{position:sticky;top:0;background:#f1f6f8;z-index:1}tbody tr:hover{background:#f8fbfd}.tag{display:inline-block;border-radius:30px;padding:3px 9px;font-size:.78rem;font-weight:700}.ok{background:var(--greenbg);color:var(--green)}.warn{background:var(--amberbg);color:var(--amber)}.bad{background:var(--redbg);color:var(--red)}.neutral{background:#eef2f7;color:#526176}.checkrow{display:flex;gap:10px;flex-wrap:wrap}.checkrow label{font-size:.85rem}.notice{background:#eef7fb;border-right:4px solid var(--main);padding:10px 12px;border-radius:8px;font-size:.88rem}.hidden{display:none!important}.right{margin-right:auto}.actions{display:flex;gap:7px;flex-wrap:wrap}.small{font-size:.8rem}.foot{color:var(--muted);text-align:center;padding:20px;font-size:.8rem}
 @media(max-width:600px){header{padding:18px 14px}.panel{padding:13px}.stats{grid-template-columns:repeat(2,1fr)}}
 @media print{header,.noprint,.tabs,.toolbar button{display:none!important}body{background:white}.panel{box-shadow:none;border:0;padding:0}main{max-width:none;margin:0;padding:0}.tablewrap{max-height:none;overflow:visible}th{position:static}}
-</style>
+.navgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.navcard{background:linear-gradient(145deg,#172f54,#244a78);color:#fff;border-radius:13px;padding:14px;text-align:right}.navcard strong{display:block}.navcard small{color:#d8e4f3}.employee-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.employee-item{border:1px solid var(--line);border-radius:12px;padding:11px;background:#f8fafd}.employee-item strong{display:block;margin-bottom:6px}.dashboard-bars{display:grid;gap:9px}.barline{display:grid;grid-template-columns:100px 1fr 40px;gap:8px;align-items:center;font-size:.83rem}.bartrack{height:11px;background:#e7ecf4;border-radius:20px;overflow:hidden}.barfill{height:100%;background:linear-gradient(90deg,#203f6b,#5c82b4);border-radius:20px}</style>
 </head>
 <body>
 <header><div class="top"><div><h1>نظام إدارة البصمة والحضور</h1><p>تحليل ذكي للبصمات • الورديات • الإجازات • التقارير</p></div><span class="tag" style="background:#ffffff20;color:white">نسخة مطوّرة</span></div></header>
@@ -47,13 +47,13 @@ main{max-width:1180px;margin:20px auto;padding:0 15px}.panel{background:var(--ca
 <div class="notice">قاعدة الإجازة: تُرصد بصمة النزول في الفترة المحددة، ثم تُتابع الأيام التالية حتى ظهور بصمة الرجوع في الفترة المحددة. راجع الحالات قبل اعتماد الكشف النهائي.</div>
 <div class="actions" style="margin-top:13px"><button class="primary" id="run">حلّل البصمات الآن</button><button class="ghost" id="saveSettings">حفظ الإعدادات على هذا الجهاز</button><button id="resetSettings">إعادة الافتراضي</button></div>
 </section>
-<section id="results" class="hidden">
-<div class="panel"><h2>ملخص الأداء</h2><div id="stats" class="stats"></div></div>
+<section id="employeeSetup" class="panel hidden noprint"><h2>٣. الأقسام والموظفون ومواعيد العمل</h2><p class="muted">يمكن تخصيص قسم ووردية لكل موظف قبل التحليل.</p><div id="employeeEditor" class="employee-grid"></div></section><section id="results" class="hidden">
+<div class="navgrid noprint"><button class="navcard" data-jump="dashboard"><strong>لوحة المؤشرات</strong><small>ملخص الحالات</small></button><button class="navcard" data-jump="employeeSetup"><strong>إدارة الموظفين</strong><small>الأقسام والورديات</small></button><button class="navcard" data-jump="details"><strong>جدول تفاصيل البصمة</strong><small>كل الأوقات والسجلات</small></button></div><div class="panel" id="dashboard"><h2>لوحة المؤشرات الرئيسية</h2><div id="stats" class="stats"></div><h2 style="margin-top:18px">توزيع الحالات</h2><div id="dashBars" class="dashboard-bars"></div></div>
 <div class="panel">
 <div class="tabs noprint" id="tabs"></div>
 <div class="toolbar noprint"><input class="search" id="search" placeholder="ابحث باسم أو كود الموظف"><label class="field" style="margin:0">من <input id="filterFrom" type="date"></label><label class="field" style="margin:0">إلى <input id="filterTo" type="date"></label><button class="ghost" id="export">تصدير Excel</button><button class="ghost" id="print">طباعة التقرير</button></div>
 <div class="toolbar noprint"><button id="exportAll">تصدير كل الأقسام في ملف واحد</button><button id="clearFilter">مسح الفلاتر</button><span id="count" class="muted right"></span></div>
-<div class="tablewrap"><table id="table"></table></div>
+<div class="tablewrap" id="details"><table id="table"></table></div>
 </div>
 </section>
 <div class="foot">تتم المعالجة داخل المتصفح. احتفظ بنسخة احتياطية من ملف البصمة الأصلي دائماً.</div>
@@ -64,7 +64,7 @@ const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const pad=n=>String(n).padStart(2,'0');
 const hm=n=>n==null?'—':pad(Math.floor(n/60)%24)+':'+pad(n%60);
 const toDigits=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-let headers=[],rawRows=[],records=[],currentTab='all',displayRows=[];
+let headers=[],rawRows=[],records=[],currentTab='all',displayRows=[],employeeSettings={};
 const tabs=[['all','كل السجلات'],['present','الحضور'],['absent','أيام بدون بصمة'],['late','التأخير'],['missing','البصمات الناقصة'],['duplicates','التكرارات'],['leave','الإجازات والرجوع'],['summary','ملخص الموظفين']];
 function parseDate(v){
  if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);
@@ -83,7 +83,7 @@ function parseTimes(v){
  }).filter(x=>x>=0&&x<1440);
 }
 const val=id=>{const v=$(id).value;const m=v.match(/^(\d{2}):(\d{2})$/);return m?+m[1]*60 + +m[2]:null};
-function loadSettings(){try{const s=JSON.parse(localStorage.getItem('attendanceSettings')||'{}');for(const [k,v] of Object.entries(s)){const el=$(k);if(el&&el.type!=='checkbox')el.value=v;else if(el)el.checked=!!v}}catch{}}
+function buildEmployeeEditor(){const names=[...new Set(rawRows.map(r=>String(r[+$('cName').value]??'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));$('employeeEditor').innerHTML=names.map(name=>{const x=employeeSettings[name]||{};return '<div class="employee-item"><strong>'+escapeHTML(name)+'</strong><label class="field">القسم<input data-emp="'+escapeHTML(name)+'" data-key="department" value="'+escapeHTML(x.department||'عام')+'"></label><div class="grid"><label class="field">بداية العمل<input type="time" data-emp="'+escapeHTML(name)+'" data-key="start" value="'+(x.start||$('start').value)+'"></label><label class="field">نهاية العمل<input type="time" data-emp="'+escapeHTML(name)+'" data-key="end" value="'+(x.end||$('end').value)+'"></label></div></div>'}).join('')} $('employeeEditor').addEventListener('change',e=>{const el=e.target;if(el.dataset.emp){employeeSettings[el.dataset.emp]=employeeSettings[el.dataset.emp]||{};employeeSettings[el.dataset.emp][el.dataset.key]=el.value}});function loadSettings(){try{const s=JSON.parse(localStorage.getItem('attendanceSettings')||'{}');for(const [k,v] of Object.entries(s)){const el=$(k);if(el&&el.type!=='checkbox')el.value=v;else if(el)el.checked=!!v}}catch{}}
 function saveSettings(){const ids=['start','end','grace','leaveStart','leaveEnd','returnStart','returnEnd','fillMissing','detectDuplicates','autoLeave'];const s={};ids.forEach(id=>s[id]=$(id).type==='checkbox'?$(id).checked:$(id).value);localStorage.setItem('attendanceSettings',JSON.stringify(s));alert('تم حفظ الإعدادات على هذا الجهاز.')}
 loadSettings();
 $('file').addEventListener('change',async e=>{
@@ -101,7 +101,7 @@ $('file').addEventListener('change',async e=>{
   $('cName').value=find(/اسم|name|employee/i);$('cDate').value=find(/تاريخ|date/i);
   $('timeCols').innerHTML=headers.map((h,i)=>'<label><input type="checkbox" value="'+i+'" '+(/وقت|حضور|انصراف|دخول|خروج|time|clock|in$|out$/i.test(h)?'checked':'')+'> '+escapeHTML(h)+'</label>').join('');
   $('fileInfo').textContent='الملف: '+f.name+' — عدد الصفوف: '+rawRows.length+' — عدد الأعمدة: '+headers.length;
-  $('setup').classList.remove('hidden');$('results').classList.add('hidden');
+  $('setup').classList.remove('hidden');$('employeeSetup').classList.remove('hidden');$('results').classList.add('hidden');buildEmployeeEditor();
  }catch(err){alert('تعذر قراءة الملف. تأكد من سلامة الملف ووجود صف عناوين وبيانات.')}
 });
 $('run').onclick=()=>{
@@ -117,13 +117,13 @@ $('run').onclick=()=>{
  }
  let arr=[...grouped.values()].map(x=>{
   const raw=x.raw.slice().sort((a,b)=>a-b),unique=[...new Set(raw)];
-  let first=unique[0]??null,last=unique.length>1?unique[unique.length-1]:null,missing='';
+  const cfg=employeeSettings[x.name]||{},empStart=cfg.start?Number(cfg.start.slice(0,2))*60+Number(cfg.start.slice(3)):start,empEnd=cfg.end?Number(cfg.end.slice(0,2))*60+Number(cfg.end.slice(3)):end;let first=unique[0]??null,last=unique.length>1?unique[unique.length-1]:null,missing='';
   if(!unique.length)missing='لا توجد بصمة';
-  else if(unique.length===1){if(Math.abs(first-start)<=Math.abs(first-end)){missing='بصمة حضور فقط'}else{last=first;first=null;missing='بصمة انصراف فقط'}}
+  else if(unique.length===1){if(Math.abs(first-empStart)<=Math.abs(first-empEnd)){missing='بصمة حضور فقط'}else{last=first;first=null;missing='بصمة انصراف فقط'}}
   const duplicateCount=$('detectDuplicates').checked?raw.length-unique.length:0;
   let late=first!=null&&first>start+grace?first-start:0;
   let early=last!=null&&last<end?end-last:0;
-  return {name:x.name,day:x.day,raw,unique,first,last,missing,late,early,duplicateCount,status:unique.length?'حضور':'غياب',note:'',leave:false,generated:false};
+  return {name:x.name,day:x.day,raw,unique,first,last,missing,late,early,duplicateCount,status:unique.length?'حضور':'غياب',note:'',leave:false,generated:false,department:cfg.department||'عام',shiftStart:empStart,shiftEnd:empEnd};
  });
  const from=$('fromDate').value,to=$('toDate').value;
  if($('fillMissing').checked){
@@ -164,8 +164,8 @@ function getRows(list){
 function render(){
  const list=filtered(),present=list.filter(x=>x.first!=null||x.last!=null).length,late=list.filter(x=>x.late>0).length,abs=list.filter(x=>!x.unique.length&&!x.leave).length,dup=list.reduce((n,x)=>n+x.duplicateCount,0),leave=list.filter(x=>x.leave).length;
  $('stats').innerHTML=[['إجمالي السجلات',list.length],['أيام الحضور',present],['التأخيرات',late],['أيام بدون بصمة',abs],['البصمات المكررة',dup],['الإجازات',leave]].map(([k,v])=>'<div class="stat"><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
- $('tabs').innerHTML=tabs.map(([id,label])=>'<button data-tab="'+id+'" class="'+(id===currentTab?'active':'')+'">'+label+'</button>').join('');
- const rows=getRows(list),summary=currentTab==='summary',heads=summary?['الموظف','أيام الحضور','مرات التأخير','دقائق التأخير','غياب/بدون بصمة','عدد التكرارات','أيام الإجازة']:['الموظف','التاريخ','الحضور','الانصراف','التأخير بالدقائق','الخروج المبكر','عدد التكرارات','الحالة','نقص البصمة','الملاحظات'];
+ $('dashBars').innerHTML=[['حضور',present],['تأخير',late],['بدون بصمة',abs],['إجازات',leave],['تكرارات',dup]].map(([label,n])=>'<div class="barline"><span>'+label+'</span><div class="bartrack"><div class="barfill" style="width:'+Math.min(100,n/Math.max(1,list.length)*100)+'%"></div></div><b>'+n+'</b></div>').join('');$('tabs').innerHTML=tabs.map(([id,label])=>'<button data-tab="'+id+'" class="'+(id===currentTab?'active':'')+'">'+label+'</button>').join('');
+ const rows=getRows(list),summary=currentTab==='summary',heads=summary?['الموظف','أيام الحضور','مرات التأخير','دقائق التأخير','غياب/بدون بصمة','عدد التكرارات','أيام الإجازة']:['الموظف','القسم','التاريخ','بداية العمل','نهاية العمل','الحضور','الانصراف','كل البصمات المقروءة','التأخير بالدقائق','الخروج المبكر','عدد التكرارات','الحالة','نقص البصمة','الملاحظات'];
  displayRows=[heads,...rows];$('count').textContent='عدد النتائج: '+rows.length;
  $('table').innerHTML='<thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+escapeHTML(v)+'</td>').join('')+'</tr>').join('')+'</tbody>';
 }
@@ -174,7 +174,7 @@ $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){currentTab=b.
 $('export').onclick=()=>downloadSheet(displayRows,tabs.find(x=>x[0]===currentTab)[1]);
 $('exportAll').onclick=()=>{const wb=XLSX.utils.book_new();for(const [id,label] of tabs){currentTab=id;const l=filtered();const rows=getRows(l),heads=id==='summary'?['الموظف','أيام الحضور','مرات التأخير','دقائق التأخير','غياب/بدون بصمة','عدد التكرارات','أيام الإجازة']:['الموظف','التاريخ','الحضور','الانصراف','التأخير بالدقائق','الخروج المبكر','عدد التكرارات','الحالة','نقص البصمة','الملاحظات'];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([heads,...rows]),label.slice(0,31))}currentTab='all';render();XLSX.writeFile(wb,'تقرير_البصمة_كامل.xlsx')};
 function downloadSheet(data,name){const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=data[0].map(()=>({wch:20}));XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31));XLSX.writeFile(wb,name+'.xlsx')}
-$('print').onclick=()=>window.print();$('clearFilter').onclick=()=>{$('search').value='';$('filterFrom').value='';$('filterTo').value='';render()};
+document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.jump).scrollIntoView({behavior:'smooth',block:'start'})));$('print').onclick=()=>window.print();$('clearFilter').onclick=()=>{$('search').value='';$('filterFrom').value='';$('filterTo').value='';render()};
 $('saveSettings').onclick=saveSettings;
 $('resetSettings').onclick=()=>{if(!confirm('إعادة إعدادات التحليل إلى القيم الافتراضية؟'))return;localStorage.removeItem('attendanceSettings');location.reload()};
 </script>
