@@ -351,6 +351,9 @@ $('run').onclick=()=>{
     let restDays=0;
     for(let day=dateAfter(exit.day,1);day&&endDay&&day<=endDay;day=dateAfter(day,1)){
      let dayRow=own.find(x=>x.day===day);
+     // لا يُحسب يوم الراحة إذا وُجدت فيه أي بصمة فعلية، حتى لو لم تكن بصمة عودة معتمدة.
+     // العودة المعتمدة تكون صباحًا 10:00–11:00 أو مسائيًا بداية الوردية 20:00.
+     if(dayRow&&(dayRow.unique?.length||dayRow.first!=null||dayRow.last!=null))continue;
      if(!dayRow){
       const cfg=employeeSettings[name]||{};
       dayRow={name,day,raw:[],unique:[],first:null,last:null,missing:'لا توجد بصمة',late:0,early:0,duplicateCount:0,status:'إجازة',note:'يوم راحة ضمن الإجازة',leave:true,_leaveRest:true,generated:true,department:cfg.department||'عام',shiftStart:exit.shiftStart,shiftEnd:exit.shiftEnd};
