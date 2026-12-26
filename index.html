@@ -287,6 +287,29 @@ $('run').onclick=()=>{
   let early=last!=null&&last<empEnd?empEnd-last:0;
   return {name:x.name,day:x.day,raw,unique,first,last,missing,late,early,duplicateCount,status:unique.length?'حضور':'غياب',note:'',leave:false,generated:false,department:cfg.department||'عام',shiftStart:empStart,shiftEnd:empEnd};
  });
+ // فصل الانصراف النهاري عن بداية الوردية الليلية وربط بصمة الصباح بالوردية نفسها.
+ // الوردية الليلية المعتمدة: 20:00 إلى 08:00 في اليوم التالي.
+ const nightRowsToRemove=new Set(),nightRowsToAdd=[];
+ const nextDate=day=>{const d=new Date(day+'T12:00:00');d.setDate(d.getDate()+1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+ for(const x of arr){
+  const afternoon=x.unique.filter(t=>t>=14*60&&t<=16*60);
+  const nightIn=x.unique.find(t=>t>=20*60&&t<24*60);
+  if(!afternoon.length||nightIn==null)continue;
+  const dayExit=afternoon[afternoon.length-1],nextDay=nextDate(x.day);
+  const morningRow=arr.find(y=>y!==x&&y.name===x.name&&y.day===nextDay&&y.unique.some(t=>t>=6*60&&t<=11*60));
+  const nightOut=morningRow?morningRow.unique.find(t=>t>=6*60&&t<=11*60):null;
+  x.raw=x.raw.filter(t=>t!==nightIn);x.unique=x.unique.filter(t=>t!==nightIn);
+  x.first=null;x.last=dayExit;x.missing='بصمة انصراف فقط';x.status='انصراف';
+  x.note='انصراف الوردية النهارية ثم عودة للعمل في الوردية الليلية';x._nightRestart=true;
+  const cfg=employeeSettings[x.name]||{},nightRaw=[nightIn,...(nightOut==null?[]:[nightOut])];
+  nightRowsToAdd.push({name:x.name,day:x.day,raw:nightRaw,unique:nightRaw.slice(),first:nightIn,last:nightOut==null?null:nightOut+1440,missing:nightOut==null?'بصمة حضور فقط':'',late:0,early:0,duplicateCount:0,status:nightOut==null?'حضور':'حضور وانصراف',note:nightOut==null?'وردية ليلية — في انتظار بصمة الانصراف':'وردية ليلية من 8 مساءً إلى 8 صباحًا',leave:false,generated:false,department:x.department||cfg.department||'عام',shiftStart:20*60,shiftEnd:32*60,_nightShift:true,nightExitDay:nightOut==null?'':nextDay});
+  if(morningRow){
+   morningRow.raw=morningRow.raw.filter(t=>t!==nightOut);morningRow.unique=morningRow.unique.filter(t=>t!==nightOut);
+   if(!morningRow.unique.length)nightRowsToRemove.add(morningRow);
+   else{const remain=morningRow.unique;morningRow.first=remain[0]??null;morningRow.last=remain.length>1?remain[remain.length-1]:null;morningRow.missing=remain.length===1?'بصمة واحدة — تحتاج مراجعة':'';}
+  }
+ }
+ arr=arr.filter(x=>!nightRowsToRemove.has(x));arr.push(...nightRowsToAdd);
  const from=$('fromDate').value,to=$('toDate').value;
  if($('fillMissing').checked){
   if(!from||!to||from>to)return alert('حدد تاريخ البداية والنهاية بشكل صحيح لاستكمال الأيام.');
@@ -307,7 +330,7 @@ $('run').onclick=()=>{
    const own=arr.filter(x=>x.name===name).sort((a,b)=>a.day.localeCompare(b.day));
    for(let i=0;i<own.length;i++){
     const exit=own[i];
-    if(exit._leaveProcessed||exit.last==null||ls>le||exit.last<ls||exit.last>le)continue;
+    if(exit._leaveProcessed||exit._nightRestart||exit.last==null||ls>le||exit.last<ls||exit.last>le)continue;
     exit._leaveProcessed=true;exit.leave=true;exit.note='نزول إجازة';exit.leaveFrom=exit.day;
     let returned=null;
     for(let j=i+1;j<own.length;j++){
