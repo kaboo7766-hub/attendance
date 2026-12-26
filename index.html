@@ -54,8 +54,8 @@ main{max-width:1180px;margin:20px auto;padding:0 15px}.panel{background:var(--ca
 <div class="grid">
 <label class="field">عمود اسم / كود الموظف<select id="cName"></select></label>
 <label class="field">عمود التاريخ<select id="cDate"></select></label>
-<label class="field">بداية الوردية<input id="start" type="time" value="10:00"></label>
-<label class="field">نهاية الوردية<input id="end" type="time" value="22:00"></label>
+<label class="field">بداية الوردية<input id="start" type="time" value="08:00"></label>
+<label class="field">نهاية الوردية<input id="end" type="time" value="20:00"></label>
 <label class="field">سماح التأخير بالدقائق<input id="grace" type="number" min="0" value="15"></label>
 <label class="field">بداية فترة نزول الإجازة<input id="leaveStart" type="time" value="14:00"></label>
 <label class="field">نهاية فترة نزول الإجازة<input id="leaveEnd" type="time" value="16:00"></label>
@@ -171,15 +171,41 @@ $('run').onclick=()=>{
  }
  arr.sort((a,b)=>a.name.localeCompare(b.name,'ar')||a.day.localeCompare(b.day));
  if($('autoLeave').checked){
-  const ls=val('leaveStart'),le=val('leaveEnd'),rs=val('returnStart'),re=val('returnEnd');let active={};
-  for(const x of arr){
-   if(!active[x.name]&&x.last!=null&&ls<=le&&x.last>=ls&&x.last<=le){active[x.name]=true;x.leave=true;x.note='نزول إجازة';}
-   else if(active[x.name]){
-    if(x.first!=null&&x.first>=rs&&x.first<=re){x.leave=true;x.note='رجوع من إجازة';active[x.name]=false;x.late=0}
-    else if(x.generated||!x.unique.length){x.leave=true;x.status='إجازة';x.note='إجازة مستمرة حسب قاعدة البصمة'}
+  const ls=val('leaveStart'),le=val('leaveEnd'),rs=val('returnStart'),re=val('returnEnd');
+  const employees=[...new Set(arr.map(x=>x.name))],additions=[];
+  const coverageEnd=to||arr.reduce((m,x)=>x.day>m?x.day:m,'');
+  const dateAfter=(day,n)=>{const d=new Date(day+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+  for(const name of employees){
+   const own=arr.filter(x=>x.name===name).sort((a,b)=>a.day.localeCompare(b.day));
+   for(let i=0;i<own.length;i++){
+    const exit=own[i];
+    if(exit._leaveProcessed||exit.last==null||ls>le||exit.last<ls||exit.last>le)continue;
+    exit._leaveProcessed=true;exit.leave=true;exit.note='نزول إجازة';exit.leaveFrom=exit.day;
+    let returned=null;
+    for(let j=i+1;j<own.length;j++){
+     const candidate=own[j];
+     if(candidate.day<=exit.day)continue;
+     if(candidate.unique.some(t=>t>=rs&&t<=re)){returned=candidate;break;}
+    }
+    const endDay=returned?dateAfter(returned.day,-1):coverageEnd;
+    let restDays=0;
+    for(let day=dateAfter(exit.day,1);day&&endDay&&day<=endDay;day=dateAfter(day,1)){
+     let dayRow=own.find(x=>x.day===day);
+     if(!dayRow){
+      const cfg=employeeSettings[name]||{};
+      dayRow={name,day,raw:[],unique:[],first:null,last:null,missing:'لا توجد بصمة',late:0,early:0,duplicateCount:0,status:'إجازة',note:'يوم راحة ضمن الإجازة',leave:true,generated:true,department:cfg.department||'عام',shiftStart:exit.shiftStart,shiftEnd:exit.shiftEnd};
+      additions.push(dayRow);own.push(dayRow);
+     }else{dayRow.leave=true;dayRow.status='إجازة';dayRow.note='يوم راحة ضمن الإجازة';dayRow.leaveFrom=exit.day;}
+     restDays++;
+    }
+    exit.leaveRestDays=restDays;exit.leaveReturn=returned?returned.day:'لم تسجل العودة';exit.leaveState=returned?'مكتملة':'مستمرة';
+    if(returned){returned.leave=true;returned.note='رجوع من إجازة';returned.leaveFrom=exit.day;returned.leaveReturn=returned.day;returned.leaveRestDays=restDays;returned.leaveState='مكتملة';returned.late=0;i=own.indexOf(returned);}
+    else{exit.note='نزول إجازة — لم تسجل العودة حتى نهاية الفترة';}
    }
   }
+  arr.push(...additions);
  }
+ arr.sort((a,b)=>a.name.localeCompare(b.name,'ar')||a.day.localeCompare(b.day));
  records=arr;$('filterFrom').value=from;$('filterTo').value=to;render();showView('dashboard');
 };
 function filtered(){const q=$('search').value.trim().toLowerCase(),f=$('filterFrom').value,t=$('filterTo').value;return records.filter(x=>(!q||x.name.toLowerCase().includes(q))&&(!f||x.day>=f)&&(!t||x.day<=t))}
@@ -199,8 +225,8 @@ function render(){
  const list=filtered(),present=list.filter(x=>x.first!=null||x.last!=null).length,late=list.filter(x=>x.late>0).length,abs=list.filter(x=>!x.unique.length&&!x.leave).length,dup=list.reduce((n,x)=>n+x.duplicateCount,0),leave=list.filter(x=>x.leave).length;
  $('stats').innerHTML=[['إجمالي السجلات',list.length],['أيام الحضور',present],['التأخيرات',late],['أيام بدون بصمة',abs],['البصمات المكررة',dup],['الإجازات',leave]].map(([k,v])=>'<div class="stat"><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
  $('dashBars').innerHTML=[['حضور',present],['تأخير',late],['بدون بصمة',abs],['إجازات',leave],['تكرارات',dup]].map(([label,n])=>'<div class="barline"><span>'+label+'</span><div class="bartrack"><div class="barfill" style="width:'+Math.min(100,n/Math.max(1,list.length)*100)+'%"></div></div><b>'+n+'</b></div>').join('');$('tabs').innerHTML=tabs.map(([id,label])=>'<button data-tab="'+id+'" class="'+(id===currentTab?'active':'')+'">'+label+'</button>').join('');
- const rows=getRows(list),summary=currentTab==='summary',heads=summary?['الموظف','أيام الحضور','مرات التأخير','دقائق التأخير','غياب/بدون بصمة','عدد التكرارات','أيام الإجازة']:['الموظف','القسم','التاريخ','بداية العمل','نهاية العمل','الحضور','الانصراف','كل البصمات المقروءة','وقت التأخير','وقت الحضور المبكر','الخروج المبكر','عدد التكرارات','الحالة','نقص البصمة','الملاحظات'];
- const detailItems=summary?[]:list.filter(x=>getRows([x]).length);const detailed=summary?rows:detailItems.map(x=>[x.name,x.department||'عام',x.day,hm(x.shiftStart),hm(x.shiftEnd),hm(x.first),hm(x.last),x.raw.map(hm).join(' | '),x.late?hm(x.late):'—',x.first!=null&&x.shiftStart!=null&&x.first<x.shiftStart?hm(x.shiftStart-x.first):'—',x.early,x.duplicateCount,x.status,x.missing,x.note,'اضغط للتعديل']);displayRows=[heads,...detailed];$('count').textContent='عدد النتائج: '+detailed.length;
+ const rows=getRows(list),summary=currentTab==='summary',heads=summary?['الموظف','أيام الحضور','مرات التأخير','دقائق التأخير','غياب/بدون بصمة','عدد التكرارات','أيام الإجازة']:['الموظف','القسم','التاريخ','بداية العمل','نهاية العمل','الحضور','الانصراف','كل البصمات المقروءة','وقت التأخير','وقت الحضور المبكر','الخروج المبكر','عدد التكرارات','الحالة','نقص البصمة','الملاحظات','عدد أيام الراحة','تاريخ نزول الإجازة','تاريخ الرجوع','حالة الإجازة'];
+ const detailItems=summary?[]:list.filter(x=>getRows([x]).length);const detailed=summary?rows:detailItems.map(x=>[x.name,x.department||'عام',x.day,hm(x.shiftStart),hm(x.shiftEnd),hm(x.first),hm(x.last),x.raw.map(hm).join(' | '),x.late?hm(x.late):'—',x.first!=null&&x.shiftStart!=null&&x.first<x.shiftStart?hm(x.shiftStart-x.first):'—',x.early,x.duplicateCount,x.status,x.missing,x.note,x.leaveRestDays??'—',x.leaveFrom||'—',x.leaveReturn||'—',x.leaveState||'—','اضغط للتعديل']);displayRows=[heads,...detailed];$('count').textContent='عدد النتائج: '+detailed.length;
  $('table').innerHTML='<thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+detailed.map((r,i)=>{const x=detailItems[i];if(summary)return '<tr>'+r.map(v=>'<td>'+escapeHTML(v)+'</td>').join('')+'</tr>';const isReturn=x.note==='رجوع من إجازة',isMissing=!!x.missing||(!x.unique.length&&!x.leave),isLate=x.late>0,isEarly=x.first!=null&&x.first<x.shiftStart;const cls=isReturn?'row-leave':isMissing?'row-missing':'';return '<tr class="'+cls+'" data-record="'+i+'">'+r.map((v,j)=>{let c='';if((isReturn||x.note==='نزول إجازة')&&(j===5||j===6||j===7||j===11||j===13))c='mark-leave';else if(isMissing&&(j===5||j===6||j===12))c='mark-missing';else if(isLate&&j===8)c=x.late>20?'mark-late-critical':'mark-late';else if(isEarly&&j===9)c='mark-early';return '<td class="'+c+'">'+escapeHTML(v)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody>';
 }
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){currentTab=b.dataset.tab;render()}};
