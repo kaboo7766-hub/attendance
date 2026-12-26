@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a43"><title>نظام إدارة البصمة والحضور</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#eef2f8;--card:#fff;--ink:#15243b;--muted:#65748b;--line:#dbe3ef;--main:#142b4e;--main2:#203f6b;--soft:#e8edf6;--green:#16845b;--greenbg:#e9f7f0;--amber:#a65b00;--amberbg:#fff4df;--red:#b4233b;--redbg:#fff0f2;--shadow:0 8px 28px #18324a0d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:#edf2f7;color:var(--ink);font-weight:700}button.primary{background:var(--main);color:white}button.ghost{background:var(--soft);color:var(--main2)}button.danger{background:var(--redbg);color:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}
+header{background:linear-gradient(120deg,#0b1830,#142b4e 58%,#24466f);color:white;padding:22px max(16px,calc((100% - 1180px)/2));box-shadow:var(--shadow)}header .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(1.3rem,3vw,2rem);margin:0}header p{margin:5px 0 0;color:#d7e9f0;font-size:.9rem}
+main{max-width:1180px;margin:20px auto;padding:0 15px}.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;margin:14px 0;box-shadow:var(--shadow)}.panel h2{font-size:1.08rem;margin:0 0 12px}.muted{color:var(--muted);font-size:.88rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px;margin:5px 0;font-size:.88rem;font-weight:700}.field input,.field select,.search{border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:white;color:var(--ink);min-width:0}.filebox{border:2px dashed #9bbbc8;background:#f4fafc;padding:18px;border-radius:14px;text-align:center}.filebox input{max-width:100%}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.stat{background:#f8fafc;border:1px solid var(--line);border-radius:13px;padding:12px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:1.55rem;margin-top:3px}.tabs{display:flex;gap:7px;overflow:auto;padding-bottom:6px}.tabs button{white-space:nowrap}.tabs button.active{background:var(--main);color:white}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.toolbar .search{flex:1;min-width:170px}.tablewrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:.87rem}th,td{padding:9px 11px;border-bottom:1px solid var(--line);text-align:right}th{position:sticky;top:0;background:#f1f6f8;z-index:1}tbody tr:hover{background:#f8fbfd}.tag{display:inline-block;border-radius:30px;padding:3px 9px;font-size:.78rem;font-weight:700}.mark-missing{background:#ffe1e4!important;color:#a5122a!important;font-weight:800;border-radius:7px}.mark-leave{background:#d1d5db!important;color:#374151!important;font-weight:800;border-radius:7px}.mark-late{background:#fff0bd!important;color:#875400!important;font-weight:800;border-radius:7px}.mark-late-critical{background:#ffe1e4!important;color:#a5122a!important;font-weight:900;border-radius:7px}.mark-early{background:#dff2ff!important;color:#075985!important;font-weight:800;border-radius:7px}.row-leave td{background:#f3f4f6}.row-missing td{background:#fff8f8}.ok{background:var(--greenbg);color:var(--green)}.warn{background:var(--amberbg);color:var(--amber)}.bad{background:var(--redbg);color:var(--red)}.neutral{background:#eef2f7;color:#526176}.checkrow{display:flex;gap:10px;flex-wrap:wrap}.checkrow label{font-size:.85rem}.notice{background:#eef7fb;border-right:4px solid var(--main);padding:10px 12px;border-radius:8px;font-size:.88rem}.hidden{display:none!important}.right{margin-right:auto}.actions{display:flex;gap:7px;flex-wrap:wrap}.small{font-size:.8rem}.foot{color:var(--muted);text-align:center;padding:20px;font-size:.8rem}
+.app-layout{max-width:1440px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:245px minmax(0,1fr);gap:16px;align-items:start}.side-nav{position:sticky;top:14px;background:linear-gradient(165deg,#0b1830,#18385f);color:#fff;border-radius:18px;padding:16px;box-shadow:0 12px 30px #102a4322;min-height:calc(100vh - 40px)}.side-brand{padding:8px 8px 16px;border-bottom:1px solid #ffffff24;margin-bottom:12px}.side-brand strong{display:block;font-size:1.02rem}.side-brand small{color:#c5d6e9}.side-links{display:grid;gap:7px}.side-link{width:100%;display:flex;align-items:center;gap:10px;text-align:right;background:transparent;color:#dce8f7;border:1px solid transparent;padding:11px 12px;border-radius:11px}.side-link:hover,.side-link.active{background:#ffffff18;color:white;border-color:#ffffff28}.side-link .nav-ico{width:25px;text-align:center;font-size:1.1rem}.workspace{min-width:0}.workspace>.panel:first-child{margin-top:0}.workspace .panel{scroll-margin-top:14px}.mobile-nav-title{display:none}
+@media(max-width:760px){.app-layout{grid-template-columns:1fr;margin:12px auto;padding:0 10px}.side-nav{position:relative;top:auto;min-height:0;padding:12px}.side-brand{padding:4px 6px 10px;margin-bottom:9px}.side-links{display:flex;overflow-x:auto;padding-bottom:3px}.side-link{width:auto;min-width:max-content;padding:9px 11px}.side-link .nav-ico{width:auto}.workspace .panel{margin:10px 0}.mobile-nav-title{display:block;font-size:.8rem;color:#c5d6e9;margin-top:3px}}
+
+@media(max-width:600px){header{padding:18px 14px}.panel{padding:13px}.stats{grid-template-columns:repeat(2,1fr)}}
+@media print{header,.noprint,.tabs,.toolbar button{display:none!important}body{background:white}.panel{box-shadow:none;border:0;padding:0}main{max-width:none;margin:0;padding:0}.tablewrap{max-height:none;overflow:visible}th{position:static}}
+.navgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.navcard{background:linear-gradient(145deg,#172f54,#244a78);color:#fff;border-radius:13px;padding:14px;text-align:right}.navcard strong{display:block}.navcard small{color:#d8e4f3}.employee-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.employee-item{border:1px solid var(--line);border-radius:12px;padding:11px;background:#f8fafd}.employee-item strong{display:block;margin-bottom:6px}.dashboard-bars{display:grid;gap:9px}.barline{display:grid;grid-template-columns:100px 1fr 40px;gap:8px;align-items:center;font-size:.83rem}.bartrack{height:11px;background:#e7ecf4;border-radius:20px;overflow:hidden}.barfill{height:100%;background:linear-gradient(90deg,#203f6b,#5c82b4);border-radius:20px}
+/* Premium biometric audit dashboard theme */
+:root{--bg:#0d1726;--card:#172538;--ink:#e8eef7;--muted:#9aabc0;--line:#304258;--main:#1c8bc5;--main2:#49b5e8;--soft:#20364e;--green:#35c58a;--greenbg:#123e3a;--amber:#f4b84d;--amberbg:#49391e;--red:#f06b75;--redbg:#482630;--shadow:0 12px 32px #02081755}
+body{background:radial-gradient(ellipse at 15% 0%,#1b3149 0,#0d1726 46%,#0a1422 100%);color:var(--ink);min-height:100vh}
+header{background:linear-gradient(110deg,#101d2e,#1a2b40 60%,#172a40);border-bottom:1px solid #34485e;padding:13px max(16px,calc((100% - 1500px)/2));box-shadow:0 8px 24px #0003}
+header .top{min-height:48px}.brand-lockup{display:flex;align-items:center;gap:13px}.brand-lockup h1{font-size:1.12rem;letter-spacing:.1px}.brand-lockup p{margin:2px 0 0;font-size:.76rem;color:#9fb2c8;direction:ltr;text-align:right}
+.brand-mark{width:42px;height:42px;border:2px solid #46c1dc;border-radius:13px;display:grid;place-items:center;color:#62d1df;font-size:28px;position:relative;background:#102b3b;box-shadow:inset 0 0 18px #31b8cf22}.brand-mark span{position:absolute;font-size:13px;bottom:1px;right:2px;color:#5be0a5}
+.header-user{display:flex;align-items:center;gap:9px;color:#b9c8d8;font-size:.8rem}.live-dot{width:8px;height:8px;background:#38d39a;border-radius:50%;box-shadow:0 0 0 4px #38d39a22}.header-avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,#345d7d,#1b8eb0);color:white;font-weight:800;border:2px solid #6d879d}
+.app-layout{max-width:1540px;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 auto;padding:0 18px 24px}
+.side-nav{position:relative;top:auto;min-height:0;border-radius:0 0 15px 15px;padding:0 12px;background:#142338;border:1px solid #30445b;border-top:0;box-shadow:0 10px 22px #0002;display:flex;align-items:center;gap:18px}
+.side-brand{padding:10px 8px;margin:0;border:0;white-space:nowrap}.side-brand strong{font-size:.88rem}.side-brand small,.mobile-nav-title{display:none}
+.side-links{display:flex;align-items:center;gap:4px;overflow-x:auto;flex:1;padding:5px 0}
+.side-link{width:auto;white-space:nowrap;min-width:max-content;padding:10px 13px;border-radius:8px;font-size:.82rem;color:#b7c7d9}
+.side-link:hover,.side-link.active{background:#1e3c59;border-color:#2e6889;color:#fff;box-shadow:inset 0 -2px #36b6e5}
+.workspace{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:start;padding-top:14px}
+.workspace>.panel{margin:0;background:linear-gradient(145deg,#192a3f,#152438);border:1px solid #30445b;border-radius:15px;padding:17px;box-shadow:0 10px 26px #02081738;min-width:0}
+.workspace>.panel h2,.panel h2{color:#f0f5fb;font-size:1rem;margin-bottom:13px}
+#uploadSection{grid-column:1/span 6;min-height:245px}
+#cloudSection{grid-column:7/span 6;min-height:245px}
+#archiveSection{grid-column:1/-1}
+#setup,#employeeSetup{grid-column:1/-1}
+#results{grid-column:1/-1;display:grid;grid-template-columns:minmax(270px, .78fr) minmax(0,2.3fr);gap:14px;align-items:start}
+#dashboard{grid-column:2;grid-row:1;background:linear-gradient(160deg,#192a40,#142337);border:1px solid #30445b;border-radius:15px;padding:17px;min-width:0}
+#detailPanel{grid-column:1;grid-row:1;background:linear-gradient(145deg,#192a3f,#152438);border:1px solid #30445b;border-radius:15px;padding:16px;min-width:0}
+#stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.stat{border-radius:11px;padding:11px;background:#1c3047;border:1px solid #38516a;min-width:0}
+.stat small{color:#b5c5d7;font-size:.75rem}.stat strong{font-size:1.45rem;color:#eaf4ff}
+.stat:nth-child(1){background:#123b39;border-color:#267b69}.stat:nth-child(1) strong{color:#4bd4a0}
+.stat:nth-child(2){background:#45371f;border-color:#8b6b35}.stat:nth-child(2) strong{color:#ffc65f}
+.stat:nth-child(3){background:#482630;border-color:#8d4652}.stat:nth-child(3) strong{color:#ff7d88}
+.stat:nth-child(4){background:#1c354c;border-color:#35627e}.stat:nth-child(4) strong{color:#75c9f2}
+.stat:nth-child(5){background:#302b48;border-color:#5d5287}.stat:nth-child(5) strong{color:#b7a5ff}
+.stat:nth-child(6){background:#183b38;border-color:#39756a}.stat:nth-child(6) strong{color:#69d9b2}
+#dashBars{margin-top:12px}.barline{grid-template-columns:76px 1fr 34px;color:#c3d1e0}.bartrack{background:#263c53}.barfill{background:linear-gradient(90deg,#218cc1,#54c5e8)}
+.filebox{background:#13283b;border:1px dashed #3985a8;border-radius:12px;padding:22px;color:#e2edf8}
+.filebox strong{font-size:1rem}.filebox .muted{color:#9eb2c7}
+input,select{background:#102034!important;color:#e8eef7!important;border-color:#3a5068!important}
+input::placeholder{color:#8498ad}
+.field{color:#c7d5e4}.notice{background:#173247;color:#cde7f5;border-right-color:#36a9d5}
+.employee-item{background:#192d43;border-color:#344b64}.employee-item strong{color:#f0f5fb}
+.tabs{border-bottom:1px solid #344b62;gap:5px}.tabs button{background:#20354b;color:#b9c9da;border:1px solid #344b62;font-size:.78rem;padding:8px 11px}.tabs button.active{background:#12618b;color:white;border-color:#319dcc}
+.toolbar{gap:7px}.toolbar button,.actions button{background:#223950;color:#dce9f6;border:1px solid #3a536b}.toolbar button.primary,.actions button.primary{background:#147eae;color:#fff;border-color:#229dcc}.toolbar button.danger,.actions button.danger{background:#482630;color:#ff9ca5;border-color:#8d4652}
+.tablewrap{border:1px solid #344b62;border-radius:11px;background:#15263a;max-height:65vh}
+table{font-size:.78rem;color:#dce7f2}th,td{padding:9px 10px;border-bottom:1px solid #30445b}th{background:#20364e;color:#eaf4fc}tbody tr:hover{background:#20364b}
+.row-leave td{background:#303947;color:#d7dde5}.row-missing td{background:#402a34;color:#ffdce0}
+.mark-missing{background:#773b48!important;color:#fff!important}.mark-leave{background:#59616c!important;color:#fff!important}.mark-late{background:#665026!important;color:#ffe2a1!important}.mark-late-critical{background:#773b48!important;color:#fff!important}.mark-early{background:#174b69!important;color:#b8e9ff!important}
+.tag{background:#243b52;color:#c9d9e8}
+.foot{color:#8196ac}
+@media(max-width:1050px){#results{grid-template-columns:1fr}#dashboard,#detailPanel{grid-column:1;grid-row:auto}#stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.app-layout{grid-template-columns:1fr;padding:0 10px 18px}.side-nav{display:block;border-radius:0 0 12px 12px;padding:6px}.side-brand{display:none}.side-links{gap:4px}.side-link{padding:9px 11px}.workspace{grid-template-columns:1fr;padding-top:10px;gap:10px}.workspace>.panel,#uploadSection,#cloudSection,#archiveSection,#setup,#employeeSetup,#results{grid-column:1}.workspace #results{display:grid;grid-template-columns:1fr}#dashboard,#detailPanel{grid-column:1;grid-row:auto}#stats{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:11px 13px}.header-user>span:not(.live-dot):not(.header-avatar){display:none}}
+@media(max-width:430px){.brand-lockup h1{font-size:.9rem}.brand-mark{width:36px;height:36px}.workspace>.panel{padding:12px}.tablewrap{max-height:58vh}table{font-size:.72rem}}
+@media print{body{background:white;color:#111}.workspace>.panel,#dashboard,#detailPanel{background:white;color:#111;border:0;box-shadow:none}#stats .stat{background:#f4f6f8;color:#111}.side-nav{display:none}}
+
+/* Right-side professional navigation refinement */
+.app-layout{max-width:1600px;grid-template-columns:minmax(0,1fr) 276px;gap:18px;margin:0 auto;padding:16px 20px 28px;direction:rtl;align-items:start}
+.side-nav{grid-column:2;grid-row:1;position:sticky;top:16px;min-height:calc(100vh - 32px);height:calc(100vh - 32px);overflow-y:auto;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:18px 13px;border:1px solid #344b64;border-radius:18px;background:linear-gradient(165deg,#172b42 0%,#102034 100%);box-shadow:0 16px 38px #02081755}
+.side-brand{display:flex;flex-direction:column;gap:5px;padding:8px 9px 20px;margin:0 0 15px;border-bottom:1px solid #ffffff18;white-space:normal}
+.side-brand strong{font-size:1.02rem;color:#f5f8fc;letter-spacing:.1px}
+.side-brand small{display:block;color:#91a8bf;font-size:.75rem}
+.mobile-nav-title{display:none}
+.side-links{display:grid;grid-template-columns:1fr;align-content:start;gap:7px;overflow:visible;flex:1;padding:0}
+.side-link{position:relative;width:100%;min-width:0;display:flex;align-items:center;gap:12px;text-align:right;white-space:normal;padding:12px 12px;border:1px solid transparent;border-radius:11px;background:transparent;color:#b7c8da;font-size:.86rem;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.side-link .nav-ico{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:#ffffff0b;color:#7fc8e8;font-size:1.12rem}
+.side-link:hover{background:#ffffff0c;border-color:#ffffff18;color:#fff;transform:translateX(-2px)}
+.side-link.active{background:linear-gradient(100deg,#174d6d,#1b3d5b);border-color:#347da0;color:#fff;box-shadow:inset -3px 0 #43c4e6,0 6px 16px #06132155}
+.side-link.active .nav-ico{background:#2a7899;color:#fff}
+.workspace{grid-column:1;grid-row:1;min-width:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:15px;align-items:start;padding-top:0}
+.workspace>.panel{border-radius:16px}
+#uploadSection,#cloudSection{min-height:250px}
+#results{grid-column:1/-1}
+.foot{grid-column:1/-1}
+@media(min-width:761px) and (max-width:1100px){.app-layout{grid-template-columns:minmax(0,1fr) 235px;padding:12px}.side-nav{padding:14px 10px}.side-link{font-size:.8rem;padding:10px 9px}}
+@media(max-width:760px){.app-layout{display:flex;flex-direction:column;padding:0 10px 18px;gap:10px}.side-nav{order:0;position:relative;top:auto;width:100%;height:auto;min-height:0;overflow:visible;padding:10px;border-radius:0 0 14px 14px;display:block}.side-brand{display:flex;flex-direction:row;align-items:center;justify-content:space-between;padding:3px 5px 9px;margin:0 0 8px}.side-brand strong{font-size:.86rem}.side-brand small{display:none}.side-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible}.side-link{width:100%;min-width:0;padding:8px 9px;font-size:.76rem;gap:7px}.side-link .nav-ico{width:26px;height:26px;flex-basis:26px}.workspace{order:1;width:100%;padding-top:0;display:grid;grid-template-columns:1fr;gap:10px}.workspace>.panel,#uploadSection,#cloudSection,#archiveSection,#setup,#employeeSetup,#results{grid-column:1}.workspace #results{display:grid;grid-template-columns:1fr}.foot{order:2}}
+@media(max-width:390px){.side-links{grid-template-columns:1fr}.side-link{padding:8px 10px}}
+
+/* Spreadsheet-style wide attendance table */
+#details.tablewrap,.tablewrap{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:auto;overscroll-behavior-x:contain;direction:rtl;scrollbar-width:thin;scrollbar-color:#4d7898 #14263a}
+#details table,#table{width:max-content;min-width:100%;table-layout:auto;border-collapse:separate;border-spacing:0;white-space:nowrap;direction:rtl}
+#details th,#details td,#table th,#table td{white-space:nowrap;min-width:92px;padding:10px 12px;vertical-align:middle}
+#details th:first-child,#details td:first-child,#table th:first-child,#table td:first-child{min-width:115px}
+#details thead th,#table thead th{position:sticky;top:0;z-index:3;background:#203b55;box-shadow:0 1px 0 #49627a}
+#details tbody tr:hover td,#table tbody tr:hover td{background:#203c53}
+#details::-webkit-scrollbar,.tablewrap::-webkit-scrollbar{height:11px;width:9px}
+#details::-webkit-scrollbar-thumb,.tablewrap::-webkit-scrollbar-thumb{background:#456b89;border-radius:20px;border:2px solid #15263a}
+#details::-webkit-scrollbar-track,.tablewrap::-webkit-scrollbar-track{background:#122338;border-radius:20px}
+@media(max-width:760px){#details.tablewrap,.tablewrap{max-height:68vh;overflow-x:auto}#details th,#details td,#table th,#table td{padding:9px 11px;font-size:.76rem}}
+@media print{#details.tablewrap,.tablewrap{overflow:visible!important;max-height:none!important}#details table,#table{width:100%;min-width:0;white-space:normal}}
+
+/* ترتيب بالعرض: المؤشرات فوق والجدول تحتها بعرض الشاشة */
+.workspace{grid-template-columns:minmax(0,1fr)!important}
+.workspace>*,#uploadSection,#cloudSection,#archiveSection,#setup,#employeeSetup,#results{grid-column:1/-1!important;min-width:0}
+#results:not(.hidden){display:flex!important;flex-direction:column;align-items:stretch}
+#results>*{width:100%;min-width:0}
+#results .navgrid{margin:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+#results #stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+@media(max-width:1100px){.app-layout{display:flex!important;flex-direction:column;align-items:stretch}.app-layout>*{width:100%;min-width:0}.side-nav{position:relative;top:auto;height:auto;min-height:0}}
+@media(max-width:600px){#results .navgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand-lockup"><div class="brand-mark">⌁<span>▦</span></div><div><h1>نظام مراجعة وتدقيق البصمات</h1><p>Biometric Fingerprint Audit System</p></div></div><div class="header-user"><span class="live-dot"></span><span>نظام مراجعة الحضور والانصراف</span><span class="header-avatar">ط</span></div></div></header>
+<div class="app-layout"><aside class="side-nav noprint"><div class="side-brand"><strong>إدارة الحضور والبصمة</strong><small>القائمة الرئيسية</small><span class="mobile-nav-title">اختر القسم للتنقل</span></div><nav class="side-links" id="sideLinks"><button class="side-link active" data-view="upload"><span class="nav-ico">⌂</span>استيراد ملف البصمة</button><button class="side-link" data-view="setup"><span class="nav-ico">⚙</span>إعدادات التحليل</button><button class="side-link" data-view="employees"><span class="nav-ico">♙</span>الأقسام والموظفون</button><button class="side-link" data-view="dashboard"><span class="nav-ico">▦</span>لوحة المؤشرات</button><button class="side-link" data-view="details"><span class="nav-ico">▤</span>جدول تفاصيل البصمة</button><button class="side-link" data-view="reports"><span class="nav-ico">▧</span>التقارير والتصدير</button></nav></aside><main class="workspace">
+<section class="panel noprint" id="uploadSection">
+<h2>١. استيراد ملف البصمة</h2>
+<div class="filebox"><strong>اختر ملف Excel أو CSV</strong><p class="muted">تتم قراءة الملف محلياً على جهازك ولا يتم رفع بيانات الموظفين إلى خادم.</p><input type="file" id="file" accept=".xlsx,.xls,.csv"></div>
+<div id="fileInfo" class="muted" style="margin-top:9px">لم يتم تحميل ملف بعد.</div>
+</section>
+
+<section class="panel noprint" id="cloudSection">
+<h2>الأرشيف السحابي</h2>
+<p class="muted">سجّل الدخول بحسابك لعرض ملفات البصمة من أي جهاز. الملفات السحابية خاصة بحسابك فقط.</p>
+<div id="cloudAuth">
+<div class="grid">
+<label class="field">البريد الإلكتروني<input id="cloudEmail" type="email" autocomplete="username" placeholder="name@example.com"></label>
+<label class="field">كلمة المرور<input id="cloudPassword" type="password" autocomplete="current-password" placeholder="كلمة مرور حسابك"></label>
+</div>
+<div class="actions"><button class="primary" id="cloudSignIn">تسجيل الدخول</button><button class="ghost" id="cloudSignUp">إنشاء حساب جديد</button><button class="ghost" id="cloudResend">إعادة إرسال رسالة التأكيد</button></div>
+</div>
+<div id="cloudSigned" class="hidden">
+<div class="toolbar"><span id="cloudUser" class="muted"></span><button class="ghost" id="cloudRefresh">تحديث الأرشيف</button><button class="danger" id="cloudSignOut">تسجيل الخروج</button></div>
+<div class="actions"><button class="primary" id="cloudMigrate">رفع الأرشيف المحلي إلى السحابة</button></div>
+<p class="muted">لن تُحذف النسخ المحلية عند الرفع. يمكنك فتح الملفات السحابية أو حذفها من حسابك.</p>
+</div>
+<div id="cloudStatus" class="notice" style="margin-top:10px">سجّل الدخول للاتصال بالأرشيف السحابي.</div>
+<div id="cloudArchiveList" class="employee-grid" style="margin-top:12px"></div>
+</section>
+<section class="panel noprint" id="archiveSection">
+<h2>أرشيف ملفات البصمة</h2><p class="muted">تُحفظ الملفات على هذا الجهاز ويمكن فتحها أو حذفها لاحقاً.</p>
+<div id="archiveList" class="employee-grid"><span class="muted">جارٍ تحميل الأرشيف...</span></div>
+</section>
+<section id="setup" class="panel hidden noprint">
+<h2>٢. إعدادات التحليل المتقدم</h2>
+<div class="grid">
+<label class="field">عمود اسم / كود الموظف<select id="cName"></select></label>
+<label class="field">عمود التاريخ<select id="cDate"></select></label>
+<label class="field">بداية الوردية<input id="start" type="time" value="08:00"></label>
+<label class="field">نهاية الوردية<input id="end" type="time" value="20:00"></label>
+<label class="field">سماح التأخير بالدقائق<input id="grace" type="number" min="0" value="15"></label>
+<label class="field">بداية فترة نزول الإجازة<input id="leaveStart" type="time" value="14:00"></label>
+<label class="field">نهاية فترة نزول الإجازة<input id="leaveEnd" type="time" value="16:00"></label>
+<label class="field">بداية فترة الرجوع من الإجازة<input id="returnStart" type="time" value="10:00"></label>
+<label class="field">نهاية فترة الرجوع من الإجازة<input id="returnEnd" type="time" value="11:00"></label>
+<label class="field">من تاريخ (اختياري لاستكمال الأيام)<input id="fromDate" type="date"></label>
+<label class="field">إلى تاريخ<input id="toDate" type="date"></label>
+</div>
+<div class="field"><span>أعمدة أوقات البصمة (حدد كل الأعمدة التي تحتوي على وقت)</span><div id="timeCols" class="checkrow"></div></div>
+<div class="field"><span>خيارات إضافية</span><div class="checkrow">
+<label><input type="checkbox" id="fillMissing"> استكمال الأيام بدون بصمة داخل الفترة المحددة</label>
+<label><input type="checkbox" id="detectDuplicates" checked> كشف البصمات المكررة</label>
+<label><input type="checkbox" id="autoLeave" checked> تطبيق قاعدة الإجازة والرجوع تلقائياً</label>
+<label><input type="checkbox" id="ignoreEmpty" checked> تجاهل الصفوف الفارغة</label>
+</div></div>
+<div class="notice">قاعدة الإجازة: تُرصد بصمة النزول في الفترة المحددة، ثم تُتابع الأيام التالية حتى ظهور بصمة الرجوع في الفترة المحددة. راجع الحالات قبل اعتماد الكشف النهائي.</div>
+<div class="actions" style="margin-top:13px"><button class="primary" id="run">حلّل البصمات الآن</button><button class="ghost" id="saveSettings">حفظ الإعدادات على هذا الجهاز</button><button id="resetSettings">إعادة الافتراضي</button></div>
+</section>
+<section id="employeeSetup" class="panel hidden noprint"><h2>٣. الأقسام والموظفون ومواعيد العمل</h2><p class="muted">يمكن تخصيص قسم ووردية لكل موظف قبل التحليل.</p><div id="employeeEditor" class="employee-grid"></div></section><section id="results" class="hidden">
+<div class="navgrid noprint"><button class="navcard" data-jump="dashboard"><strong>لوحة المؤشرات</strong><small>ملخص الحالات</small></button><button class="navcard" data-jump="employeeSetup"><strong>إدارة الموظفين</strong><small>الأقسام والورديات</small></button><button class="navcard" data-jump="details"><strong>جدول تفاصيل البصمة</strong><small>كل الأوقات والسجلات</small></button></div><div class="panel" id="dashboard"><h2>لوحة المؤشرات الرئيسية</h2><div id="stats" class="stats"></div><h2 style="margin-top:18px">توزيع الحالات</h2><div id="dashBars" class="dashboard-bars"></div></div>
+<div class="panel" id="detailPanel">
+<div class="tabs noprint" id="tabs"></div>
+<div class="toolbar noprint"><input class="search" id="search" placeholder="ابحث باسم أو كود الموظف"><label class="field" style="margin:0">من <input id="filterFrom" type="date"></label><label class="field" style="margin:0">إلى <input id="filterTo" type="date"></label><button class="ghost" id="export">تصدير Excel</button><button class="ghost" id="exportPdf">تصدير PDF</button><button class="ghost" id="print">طباعة التقرير</button></div>
+<div class="toolbar noprint"><button id="exportAll">تصدير كل الأقسام في ملف واحد</button><button id="clearFilter">مسح الفلاتر</button><span id="count" class="muted right"></span></div>
+<div class="tablewrap" id="details"><table id="table"></table></div>
+</div>
+</section>
+<div class="foot">تتم المعالجة داخل المتصفح. احتفظ بنسخة احتياطية من ملف البصمة الأصلي دائماً.<br><strong dir="ltr" style="display:inline-block;margin-top:8px;letter-spacing:1px">Tarek Mohsen</strong></div>
+</main></div>
+<script>
+const $=id=>document.getElementById(id);
+const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hm=n=>n==null?'—':pad(Math.floor(n/60)%24)+':'+pad(n%60);
+const toDigits=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+let headers=[],rawRows=[],records=[],currentTab='all',displayRows=[],employeeSettings={};
+const tabs=[['all','كل السجلات'],['present','الحضور'],['absent','أيام بدون بصمة'],['late','التأخير'],['missing','البصمات الناقصة'],['duplicates','التكرارات'],['leave','الإجازات والرجوع'],['summary','ملخص الموظفين']];
+function parseDate(v){
+ if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);
+ if(typeof v==='number'){const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);return d.toISOString().slice(0,10)}
+ const s=toDigits(v);let m=s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+ if(m)return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);
+ m=s.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+ return m?m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]):'';
+}
+function parseTimes(v){
+ if(v==null||v==='')return [];
+ if(typeof v==='number'){const f=v%1;return f?[Math.round(f*1440)%1440]:[]}
+ if(v instanceof Date&&!isNaN(v))return [v.getHours()*60+v.getMinutes()];
+ return [...toDigits(v).matchAll(/(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm|ص|م)?/gi)].map(m=>{
+ let h=+m[1],p=(m[3]||'').toLowerCase();if(p){h%=12;if(p==='pm'||p==='م')h+=12}return h*60+(+m[2]);
+ }).filter(x=>x>=0&&x<1440);
+}
+const val=id=>{const v=$(id).value;const m=v.match(/^(\d{2}):(\d{2})$/);return m?+m[1]*60 + +m[2]:null};
+function buildEmployeeEditor(){const names=[...new Set(rawRows.map(r=>String(r[+$('cName').value]??'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));$('employeeEditor').innerHTML=names.map(name=>{const x=employeeSettings[name]||{};return '<div class="employee-item"><strong>'+escapeHTML(name)+'</strong><label class="field">القسم<input data-emp="'+escapeHTML(name)+'" data-key="department" value="'+escapeHTML(x.department||'عام')+'"></label><div class="grid"><label class="field">بداية العمل<input type="time" data-emp="'+escapeHTML(name)+'" data-key="start" value="'+(x.start||$('start').value)+'"></label><label class="field">نهاية العمل<input type="time" data-emp="'+escapeHTML(name)+'" data-key="end" value="'+(x.end||$('end').value)+'"></label></div></div>'}).join('')} $('employeeEditor').addEventListener('change',e=>{const el=e.target;if(el.dataset.emp){employeeSettings[el.dataset.emp]=employeeSettings[el.dataset.emp]||{};employeeSettings[el.dataset.emp][el.dataset.key]=el.value}});function loadSettings(){try{const s=JSON.parse(localStorage.getItem('attendanceSettings')||'{}');for(const [k,v] of Object.entries(s)){const el=$(k);if(el&&el.type!=='checkbox')el.value=v;else if(el)el.checked=!!v}}catch{}}
+function saveSettings(){const ids=['start','end','grace','leaveStart','leaveEnd','returnStart','returnEnd','fillMissing','detectDuplicates','autoLeave'];const s={};ids.forEach(id=>s[id]=$(id).type==='checkbox'?$(id).checked:$(id).value);localStorage.setItem('attendanceSettings',JSON.stringify(s));alert('تم حفظ الإعدادات على هذا الجهاز.')}
+loadSettings();
+async function loadAttendanceFile(f){
+ const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer(),{cellDates:true});
+ const all=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+ let hi=all.slice(0,20).findIndex(r=>r.some(c=>/اسم|كود|name|emp|AC-No|employee/i.test(String(c))));
+ if(hi<0)hi=0;headers=(all[hi]||[]).map((v,i)=>String(v||'عمود '+(i+1)));
+ rawRows=all.slice(hi+1).filter(r=>r.some(v=>v!==''&&v!=null));
+ if(!rawRows.length)throw Error('لا توجد بيانات');
+ const opts=headers.map((h,i)=>'<option value="'+i+'">'+escapeHTML(h)+'</option>').join('');
+ $('cName').innerHTML=opts;$('cDate').innerHTML=opts;
+ const find=re=>Math.max(0,headers.findIndex(h=>re.test(h)));
+ $('cName').value=find(/اسم|name|employee/i);$('cDate').value=find(/تاريخ|date/i);
+ $('timeCols').innerHTML=headers.map((h,i)=>'<label><input type="checkbox" value="'+i+'" '+(/وقت|حضور|انصراف|دخول|خروج|time|clock|in$|out$/i.test(h)?'checked':'')+'> '+escapeHTML(h)+'</label>').join('');
+ $('fileInfo').textContent='الملف: '+f.name+' — عدد الصفوف: '+rawRows.length+' — عدد الأعمدة: '+headers.length;
+ $('setup').classList.add('hidden');$('employeeSetup').classList.add('hidden');$('results').classList.add('hidden');buildEmployeeEditor();showView('setup');
+}
+const ARCHIVE_DB='attendance-file-archive',ARCHIVE_STORE='files';
+function archiveDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(ARCHIVE_DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(ARCHIVE_STORE,{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function archiveSave(file){const db=await archiveDB(),item={id:Date.now()+'-'+Math.random().toString(36).slice(2),name:file.name,size:file.size,added:new Date().toISOString(),type:file.type||'',data:await file.arrayBuffer()};await new Promise((resolve,reject)=>{const tx=db.transaction(ARCHIVE_STORE,'readwrite');tx.objectStore(ARCHIVE_STORE).put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();await renderArchive()}
+async function archiveGetAll(){const db=await archiveDB(),items=await new Promise((resolve,reject)=>{const r=db.transaction(ARCHIVE_STORE).objectStore(ARCHIVE_STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});db.close();return items.sort((a,b)=>b.added.localeCompare(a.added))}
+async function archiveDelete(id){if(!confirm('حذف هذا الملف من الأرشيف نهائياً؟'))return;const db=await archiveDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ARCHIVE_STORE,'readwrite');tx.objectStore(ARCHIVE_STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();await renderArchive()}
+async function archiveOpen(id){const item=(await archiveGetAll()).find(x=>x.id===id);if(!item)return;try{await loadAttendanceFile(new File([item.data],item.name,{type:item.type}));showView('setup')}catch(e){alert('تعذر فتح الملف المحفوظ.')}}
+async function renderArchive(){const root=$('archiveList');if(!root)return;try{const items=await archiveGetAll();root.innerHTML=items.length?items.map(x=>'<div class="employee-item"><strong>'+escapeHTML(x.name)+'</strong><small>'+new Date(x.added).toLocaleString('ar-EG')+' • '+(x.size/1024).toFixed(1)+' كيلوبايت</small><div class="toolbar" style="margin-top:8px"><button type="button" data-archive-open="'+x.id+'">فتح الملف</button><button type="button" data-archive-delete="'+x.id+'">حذف</button></div></div>').join(''):'<span class="muted">لا توجد ملفات محفوظة حتى الآن.</span>'}catch(e){root.textContent='تعذر تحميل الأرشيف على هذا المتصفح.'}}
+$('archiveList').addEventListener('click',e=>{const open=e.target.closest('[data-archive-open]'),del=e.target.closest('[data-archive-delete]');if(open)archiveOpen(open.dataset.archiveOpen);if(del)archiveDelete(del.dataset.archiveDelete)});
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{await loadAttendanceFile(f);await archiveSave(f);if(cloudSession){try{await cloudArchiveUpload(f,true);cloudMessage('تم حفظ الملف محلياً ورفعه إلى السحابة.')}catch(cloudErr){cloudMessage('حُفظ الملف محلياً، لكن تعذر رفعه للسحابة: '+cloudErr.message,true);}}}catch(err){alert('تعذر قراءة الملف أو حفظه. تأكد من سلامة الملف ومساحة التخزين.')}});
+renderArchive();
+$('run').onclick=()=>{
+ const nameCol=+$('cName').value,dateCol=+$('cDate').value,timeCols=[...$('timeCols').querySelectorAll('input:checked')].map(x=>+x.value);
+ if(!timeCols.length)return alert('حدد عمود وقت واحد على الأقل.');
+ const start=val('start'),end=val('end'),grace=Math.max(0,+$('grace').value||0);
+ if(start==null||end==null)return alert('حدد بداية ونهاية الوردية.');
+ const grouped=new Map();
+ for(const row of rawRows){
+  const name=String(row[nameCol]??'').trim(),day=parseDate(row[dateCol]);if(!name||!day)continue;
+  const key=name+'|'+day;if(!grouped.has(key))grouped.set(key,{name,day,raw:[]});
+  timeCols.forEach(c=>grouped.get(key).raw.push(...parseTimes(row[c])));
+ }
+ let arr=[...grouped.values()].map(x=>{
+  const raw=x.raw.slice().sort((a,b)=>a-b),unique=[...new Set(raw)];
+  const cfg=employeeSettings[x.name]||{},empStart=cfg.start?Number(cfg.start.slice(0,2))*60+Number(cfg.start.slice(3)):start,empEnd=cfg.end?Number(cfg.end.slice(0,2))*60+Number(cfg.end.slice(3)):end;let first=unique[0]??null,last=unique.length>1?unique[unique.length-1]:null,missing='';
+  if(!unique.length)missing='لا توجد بصمة';
+  else if(unique.length===1){if(Math.abs(first-empStart)<=Math.abs(first-empEnd)){missing='بصمة حضور فقط'}else{last=first;first=null;missing='بصمة انصراف فقط'}}
+  const duplicateCount=$('detectDuplicates').checked?raw.length-unique.length:0;
+  let late=first!=null&&first>empStart+grace?first-empStart:0;
+  let early=last!=null&&last<empEnd?empEnd-last:0;
+  return {name:x.name,day:x.day,raw,unique,first,last,missing,late,early,duplicateCount,status:unique.length?'حضور':'غياب',note:'',leave:false,generated:false,department:cfg.department||'عام',shiftStart:empStart,shiftEnd:empEnd};
+ });
+ const from=$('fromDate').value,to=$('toDate').value;
+ if($('fillMissing').checked){
+  if(!from||!to||from>to)return alert('حدد تاريخ البداية والنهاية بشكل صحيح لاستكمال الأيام.');
+  const employees=[...new Set(arr.map(x=>x.name))],seen=new Set(arr.map(x=>x.name+'|'+x.day));
+  const a=new Date(from+'T12:00:00'),b=new Date(to+'T12:00:00');
+  for(const emp of employees){for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){
+   const day=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),key=emp+'|'+day;
+   if(!seen.has(key))arr.push({name:emp,day,raw:[],unique:[],first:null,last:null,missing:'لا توجد بصمة',late:0,early:0,duplicateCount:0,status:'بدون بصمة',note:'يحتاج مراجعة',leave:false,generated:true});
+  }}
+ }
+ arr.sort((a,b)=>a.name.localeCompare(b.name,'ar')||a.day.localeCompare(b.day));
+ if($('autoLeave').checked){
+  const ls=val('leaveStart'),le=val('leaveEnd'),rs=val('returnStart'),re=val('returnEnd');
+  const employees=[...new Set(arr.map(x=>x.name))],additions=[];
+  const coverageEnd=to||arr.reduce((m,x)=>x.day>m?x.day:m,'');
+  const dateAfter=(day,n)=>{const d=new Date(day+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+  for(const name of employees){
+   const own=arr.filter(x=>x.name===name).sort((a,b)=>a.day.localeCompare(b.day));
+   for(let i=0;i<own.length;i++){
+    const exit=own[i];
+    if(exit._leaveProcessed||exit.last==null||ls>le||exit.last<ls||exit.last>le)continue;
+    exit._leaveProcessed=true;exit.leave=true;exit.note='نزول إجازة';exit.leaveFrom=exit.day;
+    let returned=null;
+    for(let j=i+1;j<own.length;j++){
+     const candidate=own[j];
+     if(candidate.day<=exit.day)continue;
+     if(candidate.unique.some(t=>t>=rs&&t<=re)){returned=candidate;break;}
+    }
+    const endDay=returned?dateAfter(returned.day,-1):coverageEnd;
+    let restDays=0;
+    for(let day=dateAfter(exit.day,1);day&&endDay&&day<=endDay;day=dateAfter(day,1)){
+     let dayRow=own.find(x=>x.day===day);
+     if(!dayRow){
+      const cfg=employeeSettings[name]||{};
+      dayRow={name,day,raw:[],unique:[],first:null,last:null,missing:'لا توجد بصمة',late:0,early:0,duplicateCount:0,status:'إجازة',note:'يوم راحة ضمن الإجازة',leave:true,generated:true,department:cfg.department||'عام',shiftStart:exit.shiftStart,shiftEnd:exit.shiftEnd};
+      additions.push(dayRow);own.push(dayRow);
+     }else{dayRow.leave=true;dayRow.status='إجازة';dayRow.note='يوم راحة ضمن الإجازة';dayRow.leaveFrom=exit.day;}
+     restDays++;
+    }
+    exit.leaveRestDays=restDays;exit.leaveReturn=returned?returned.day:'لم تسجل العودة';exit.leaveState=returned?'مكتملة':'مستمرة';
+    if(returned){returned.leave=true;returned.note='رجوع من إجازة';returned.leaveFrom=exit.day;returned.leaveReturn=returned.day;returned.leaveRestDays=restDays;returned.leaveState='مكتملة';returned.late=0;i=own.indexOf(returned);}
+    else{exit.note='نزول إجازة — لم تسجل العودة حتى نهاية الفترة';}
+   }
+  }
+  arr.push(...additions);
+ }
+ arr.sort((a,b)=>a.name.localeCompare(b.name,'ar')||a.day.localeCompare(b.day));
+ records=arr;$('filterFrom').value=from;$('filterTo').value=to;render();showView('dashboard');
+};
+function filtered(){const q=$('search').value.trim().toLowerCase(),f=$('filterFrom').value,t=$('filterTo').value;return records.filter(x=>(!q||x.name.toLowerCase().includes(q))&&(!f||x.day>=f)&&(!t||x.day<=t))}
+function aggregate(list){const m=new Map();for(const x of list){if(!m.has(x.name))m.set(x.name,{name:x.name,days:0,lateDays:0,lateMinutes:0,absence:0,duplicates:0,missing:0,leaves:0});const a=m.get(x.name);if(x.first!=null||x.last!=null)a.days++;if(x.late){a.lateDays++;a.lateMinutes+=x.late}if(!x.unique.length&&!x.leave)a.absence++;a.duplicates+=x.duplicateCount;if(x.missing)a.missing++;if(x.leave)a.leaves++}return [...m.values()]}
+function getRows(list){
+ if(currentTab==='summary')return aggregate(list).map(x=>[x.name,x.days,x.lateDays,x.lateMinutes,x.absence,x.duplicates,x.leaves]);
+ let arr=list;
+ if(currentTab==='present')arr=list.filter(x=>x.first!=null||x.last!=null);
+ if(currentTab==='absent')arr=list.filter(x=>!x.unique.length&&!x.leave);
+ if(currentTab==='late')arr=list.filter(x=>x.late>0);
+ if(currentTab==='missing')arr=list.filter(x=>x.missing);
+ if(currentTab==='duplicates')arr=list.filter(x=>x.duplicateCount>0);
+ if(currentTab==='leave')arr=list.filter(x=>x.leave||x.note);
+ return arr.map(x=>[x.name,x.day,hm(x.first),hm(x.last),x.late?hm(x.late):'—',x.first!=null&&x.shiftStart!=null&&x.first<x.shiftStart?hm(x.shiftStart-x.first):'—',x.early,x.duplicateCount,x.status,x.missing,x.note]);
+}
+function render(){
+ const list=filtered(),present=list.filter(x=>x.first!=null||x.last!=null).length,late=list.filter(x=>x.late>0).length,abs=list.filter(x=>!x.unique.length&&!x.leave).length,dup=list.reduce((n,x)=>n+x.duplicateCount,0),leave=list.filter(x=>x.leave).length;
+ $('stats').innerHTML=[['إجمالي السجلات',list.length],['أيام الحضور',present],['التأخيرات',late],['أيام بدون بصمة',abs],['البصمات المكررة',dup],['الإجازات',leave]].map(([k,v])=>'<div class="stat"><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
+ $('dashBars').innerHTML=[['حضور',present],['تأخير',late],['بدون بصمة',abs],['إجازات',leave],['تكرارات',dup]].map(([label,n])=>'<div class="barline"><span>'+label+'</span><div class="bartrack"><div class="barfill" style="width:'+Math.min(100,n/Math.max(1,list.length)*100)+'%"></div></div><b>'+n+'</b></div>').join('');$('tabs').innerHTML=tabs.map(([id,label])=>'<button data-tab="'+id+'" class="'+(id===currentTab?'active':'')+'">'+label+'</button>').join('');
+ const rows=getRows(list),summary=currentTab==='summary',heads=summary?['الموظف','أيام الحضور','مرات التأخير','دقائق التأخير','غياب/بدون بصمة','عدد التكرارات','أيام الإجازة']:['الموظف','القسم','التاريخ','بداية العمل','نهاية العمل','الحضور','الانصراف','كل البصمات المقروءة','وقت التأخير','وقت الحضور المبكر','الخروج المبكر','عدد التكرارات','الحالة','نقص البصمة','الملاحظات','عدد أيام الراحة','تاريخ نزول الإجازة','تاريخ الرجوع','حالة الإجازة'];
+ const detailItems=summary?[]:list.filter(x=>getRows([x]).length);const detailed=summary?rows:detailItems.map(x=>[x.name,x.department||'عام',x.day,hm(x.shiftStart),hm(x.shiftEnd),hm(x.first),hm(x.last),x.raw.map(hm).join(' | '),x.late?hm(x.late):'—',x.first!=null&&x.shiftStart!=null&&x.first<x.shiftStart?hm(x.shiftStart-x.first):'—',x.early,x.duplicateCount,x.status,x.missing,x.note,x.leaveRestDays??'—',x.leaveFrom||'—',x.leaveReturn||'—',x.leaveState||'—','اضغط للتعديل']);displayRows=[heads,...detailed];$('count').textContent='عدد النتائج: '+detailed.length;
+ $('table').innerHTML='<thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+detailed.map((r,i)=>{const x=detailItems[i];if(summary)return '<tr>'+r.map(v=>'<td>'+escapeHTML(v)+'</td>').join('')+'</tr>';const isReturn=x.note==='رجوع من إجازة',isMissing=!!x.missing||(!x.unique.length&&!x.leave),isLate=x.late>0,isEarly=x.first!=null&&x.first<x.shiftStart;const cls=x.leave?'row-leave':isMissing?'row-missing':'';return '<tr class="'+cls+'" data-record="'+i+'">'+r.map((v,j)=>{let c='';if((isReturn||x.note==='نزول إجازة')&&(j===5||j===6||j===7||j===11||j===13))c='mark-leave';else if(isMissing&&(j===5||j===6||j===12))c='mark-missing';else if(isLate&&j===8)c=x.late>20?'mark-late-critical':'mark-late';else if(isEarly&&j===9)c='mark-early';return '<td class="'+c+'">'+escapeHTML(v)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody>';
+}
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){currentTab=b.dataset.tab;render()}};
+['search','filterFrom','filterTo'].forEach(id=>$(id).addEventListener('input',render));
+$('export').onclick=()=>downloadSheet(displayRows,tabs.find(x=>x[0]===currentTab)[1]);
+$('exportPdf').onclick=()=>exportCurrentPDF();
+$('exportAll').onclick=()=>{const wb=XLSX.utils.book_new();for(const [id,label] of tabs){currentTab=id;const l=filtered();const rows=getRows(l),heads=id==='summary'?['الموظف','أيام الحضور','مرات التأخير','دقائق التأخير','غياب/بدون بصمة','عدد التكرارات','أيام الإجازة']:['الموظف','التاريخ','الحضور','الانصراف','وقت التأخير','وقت الحضور المبكر','الخروج المبكر','عدد التكرارات','الحالة','نقص البصمة','الملاحظات'];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([heads,...rows]),label.slice(0,31))}currentTab='all';render();XLSX.writeFile(wb,'تقرير_البصمة_كامل.xlsx')};
+function reportMeta(){const f=$('filterFrom').value,t=$('filterTo').value,fmt=v=>v?new Date(v+'T12:00:00').toLocaleDateString('ar-EG'):'غير محدد';return {period:'من '+fmt(f)+' إلى '+fmt(t),generated:new Date().toLocaleString('ar-EG'),owner:'Tarek Mohsen',section:tabs.find(x=>x[0]===currentTab)?.[1]||'كل السجلات'};}
+function exportCurrentPDF(){const m=reportMeta(),d=displayRows||[];if(!d.length){alert('لا توجد بيانات');return;}const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة');return;}const h=d[0],b=d.slice(1),fit=Math.max(.52,Math.min(1,140/Math.max(140,b.length))),fs=(8*fit).toFixed(2),pad=Math.max(1.5,3.5*fit).toFixed(2),table='<table><thead><tr>'+h.map(v=>'<th>'+escapeHTML(v)+'</th>').join('')+'</tr></thead><tbody>'+b.map(row=>'<tr>'+row.map(v=>'<td>'+escapeHTML(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';w.document.open();w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير البصمة والحضور</title><style>@page{size:A4 landscape;margin:6mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial;color:#172033;direction:rtl;margin:0}.head{border-bottom:2px solid #17365d;padding-bottom:5px}.head h1{color:#142b4e;margin:3px 0;font-size:15px}.owner{color:#16845b;font-weight:bold;font-size:11px}.meta{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.meta span{background:#f0f4f8;padding:3px 5px;border:1px solid #dbe3ef;border-radius:4px;font-size:8px}table{width:100%;border-collapse:collapse;margin-top:6px;font-size:'+fs+'px;table-layout:auto}th,td{border:1px solid #cbd5e1;padding:'+pad+'px 2px;text-align:center;line-height:1.12;overflow-wrap:anywhere}th{background:#17365d;color:white}tbody tr:nth-child(even){background:#f5f8fc}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}.foot{text-align:center;color:#718096;border-top:1px solid #ddd;margin-top:5px;padding:3px;font-size:7px}@media print{html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style><body><div class="head"><div style="font-size:8px">ATTENDANCE MANAGEMENT</div><h1>تقرير البصمة والحضور</h1><div class="owner">'+escapeHTML(m.owner)+'</div><div class="meta"><span><b>الفترة:</b> '+escapeHTML(m.period)+'</span><span><b>القسم:</b> '+escapeHTML(m.section)+'</span><span><b>تاريخ الإصدار:</b> '+escapeHTML(m.generated)+'</span><span><b>عدد السجلات:</b> '+b.length+'</span></div></div>'+table+'<div class="foot">نظام إدارة البصمة والحضور — '+escapeHTML(m.owner)+'</div></body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),500);}
+function downloadSheet(data,name){const m=reportMeta(),wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([['تقرير البصمة والحضور'],[m.owner],['الفترة: '+m.period],['القسم: '+m.section+' | تاريخ الإصدار: '+m.generated],[],...(data||[])]),n=Math.max(0,(data[0]||[]).length-1);ws['!merges']=[0,1,2,3].map(r=>({s:{r:r,c:0},e:{r:r,c:n}}));ws['!cols']=(data[0]||[]).map((_,i)=>({wch:i===0?25:18}));ws['!rows']=[{hpt:30},{hpt:22},{hpt:22},{hpt:22},{hpt:8},{hpt:26}];ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:5,c:0},e:{r:Math.max(5,5+(data.length||1)-1),c:n}})};ws['!freeze']={xSplit:0,ySplit:6};XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31));XLSX.writeFile(wb,'تقرير_البصمة.xlsx');}
+document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>{showView(b.dataset.jump==='employeeSetup'?'employees':b.dataset.jump==='details'?'details':'dashboard')}));
+function showView(view){const items=[...document.querySelectorAll('#sideLinks [data-view]')];items.forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('uploadSection').classList.toggle('hidden',view!=='upload');$('setup').classList.toggle('hidden',view!=='setup'||!rawRows.length);$('employeeSetup').classList.toggle('hidden',view!=='employees'||!rawRows.length);$('results').classList.toggle('hidden',!['dashboard','details','reports'].includes(view)||!records.length);$('dashboard').classList.toggle('hidden',view!=='dashboard');$('detailPanel').classList.toggle('hidden',!['details','reports'].includes(view));if(view==='reports')$('tabs').scrollIntoView({behavior:'smooth',block:'nearest'});window.scrollTo({top:0,behavior:'smooth'})}
+$('sideLinks').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)showView(b.dataset.view)});$('table').addEventListener('click',e=>{const tr=e.target.closest('tr[data-record]');if(!tr||currentTab==='summary')return;const visible=filtered().filter(x=>getRows([x]).length),rec=visible[Number(tr.dataset.record)];if(!rec)return;const input=prompt('أدخل جميع أوقات البصمة مفصولة بفاصلة مثل 09:55,14:00,21:58',rec.raw.map(hm).join(','));if(input===null)return;const times=input.split(',').map(v=>v.trim()).filter(Boolean).map(v=>{const m=v.match(/^(\d{1,2}):(\d{2})$/);return m?Number(m[1])*60+Number(m[2]):null});if(times.some(v=>v===null||v>=1440)){alert('صيغة الوقت غير صحيحة؛ استخدم HH:MM');return;}rec.raw=times.sort((a,b)=>a-b);rec.unique=[...new Set(rec.raw)];rec.first=rec.unique[0]??null;rec.last=rec.unique.length>1?rec.unique[rec.unique.length-1]:null;rec.missing=rec.unique.length===0?'لا توجد بصمة':rec.unique.length===1?'بصمة واحدة تحتاج مراجعة':'';rec.duplicateCount=rec.raw.length-rec.unique.length;rec.late=rec.first!==null&&rec.first>rec.shiftStart+(+$('grace').value||0)?rec.first-rec.shiftStart:0;rec.early=rec.last!==null&&rec.last<rec.shiftEnd?rec.shiftEnd-rec.last:0;rec.status=rec.unique.length?'حضور':'غياب';rec.note='تم تعديل البصمات يدوياً';render();});
+$('print').onclick=()=>window.print();$('clearFilter').onclick=()=>{$('search').value='';$('filterFrom').value='';$('filterTo').value='';render()};
+$('saveSettings').onclick=saveSettings;
+$('resetSettings').onclick=()=>{if(!confirm('إعادة إعدادات التحليل إلى القيم الافتراضية؟'))return;localStorage.removeItem('attendanceSettings');location.reload()};
+
+/* Private cloud archive: Supabase Auth + private Storage + row-level security */
+const SUPABASE_URL='https://xfxltfamvxvortvjgbhz.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YNF1nFr6oIenECaZOsOcng_cW78h0f6';
+const CLOUD_BUCKET='attendance-archive';
+const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let cloudSession=null;
+function cloudMessage(msg,isError=false,isSuccess=false){$('cloudStatus').textContent=msg;$('cloudStatus').style.borderRightColor=isError?'#b4233b':isSuccess?'#16845b':'#142b4e';$('cloudStatus').style.background=isError?'#fff0f2':isSuccess?'#e9f7f0':'#eef7fb';$('cloudStatus').style.color=isError?'#b4233b':isSuccess?'#16845b':'#15243b';}
+function cloudSetSession(session){
+ cloudSession=session;
+ $('cloudAuth').classList.toggle('hidden',!!session);
+ $('cloudSigned').classList.toggle('hidden',!session);
+ $('cloudUser').textContent=session?'الحساب: '+(session.user.email||''):'';
+ if(session){cloudMessage('تم تسجيل الدخول. الأرشيف السحابي جاهز.');renderCloudArchive();}
+ else{$('cloudArchiveList').innerHTML='';cloudMessage('سجّل الدخول للاتصال بالأرشيف السحابي.');}
+}
+async function cloudAuthAction(mode){
+ const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
+ if(!email||!password){cloudMessage('أدخل البريد الإلكتروني وكلمة المرور.',true);return;}
+ cloudMessage('جارٍ تنفيذ الطلب...');
+ const result=mode==='signup'?await cloudClient.auth.signUp({email,password}):await cloudClient.auth.signInWithPassword({email,password});
+ if(result.error){cloudMessage(result.error.message,true);return;}
+ if(mode==='signup'&&!result.data.session){cloudMessage('تم إنشاء الحساب، لكنه ينتظر تأكيد البريد الإلكتروني. اضغط «إعادة إرسال رسالة التأكيد» إذا لم تصلك الرسالة.',false,true);return;}
+ cloudSetSession(result.data.session);
+}
+async function cloudArchiveUpload(file,quiet=false){
+ if(!cloudSession)throw new Error('سجّل الدخول أولاً.');
+ const id=crypto.randomUUID(),path=cloudSession.user.id+'/'+id+'_'+file.name.replace(/[\\/]/g,'_');
+ const upload=await cloudClient.storage.from(CLOUD_BUCKET).upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
+ if(upload.error)throw upload.error;
+ const row={id,user_id:cloudSession.user.id,file_name:file.name,file_size:file.size,mime_type:file.type||'application/octet-stream',storage_path:path};
+ const saved=await cloudClient.from('attendance_archives').insert(row);
+ if(saved.error){await cloudClient.storage.from(CLOUD_BUCKET).remove([path]);throw saved.error;}
+ if(!quiet)cloudMessage('تم رفع الملف إلى الأرشيف السحابي بنجاح.');
+ await renderCloudArchive();
+}
+async function cloudArchiveGet(){
+ if(!cloudSession)return [];
+ const result=await cloudClient.from('attendance_archives').select('id,file_name,file_size,mime_type,storage_path,created_at').order('created_at',{ascending:false});
+ if(result.error)throw result.error;
+ return result.data||[];
+}
+async function renderCloudArchive(){
+ const root=$('cloudArchiveList');if(!root||!cloudSession)return;
+ root.innerHTML='<span class="muted">جارٍ تحميل الأرشيف السحابي...</span>';
+ try{const items=await cloudArchiveGet();root.innerHTML=items.length?items.map(x=>'<div class="employee-item"><strong>'+escapeHTML(x.file_name)+'</strong><small>'+new Date(x.created_at).toLocaleString('ar-EG')+' • '+(x.file_size/1024).toFixed(1)+' كيلوبايت</small><div class="toolbar"><button type="button" data-cloud-open="'+x.id+'">فتح الملف</button><button type="button" class="danger" data-cloud-delete="'+x.id+'">حذف</button></div></div>').join(''):'<span class="muted">لا توجد ملفات في الأرشيف السحابي.</span>'}
+ catch(e){root.textContent='تعذر تحميل الأرشيف: '+e.message;cloudMessage('تعذر تحميل الأرشيف. تأكد من تنفيذ إعداد قاعدة البيانات والسياسات.',true);}
+}
+async function cloudArchiveOpen(id){
+ try{const item=(await cloudArchiveGet()).find(x=>x.id===id);if(!item)return;
+ const dl=await cloudClient.storage.from(CLOUD_BUCKET).download(item.storage_path);if(dl.error)throw dl.error;
+ const file=new File([dl.data],item.file_name,{type:item.mime_type||'application/octet-stream'});
+ await loadAttendanceFile(file);cloudMessage('تم فتح الملف السحابي.');showView('setup');
+ }catch(e){cloudMessage('تعذر فتح الملف: '+e.message,true);}
+}
+async function cloudArchiveDelete(id){
+ if(!confirm('حذف هذا الملف من الأرشيف السحابي نهائياً؟'))return;
+ try{const item=(await cloudArchiveGet()).find(x=>x.id===id);if(!item)return;
+ const removed=await cloudClient.storage.from(CLOUD_BUCKET).remove([item.storage_path]);if(removed.error)throw removed.error;
+ const row=await cloudClient.from('attendance_archives').delete().eq('id',id);if(row.error)throw row.error;
+ cloudMessage('تم حذف الملف السحابي.');await renderCloudArchive();
+ }catch(e){cloudMessage('تعذر حذف الملف: '+e.message,true);}
+}
+$('cloudArchiveList').addEventListener('click',e=>{const o=e.target.closest('[data-cloud-open]'),d=e.target.closest('[data-cloud-delete]');if(o)cloudArchiveOpen(o.dataset.cloudOpen);if(d)cloudArchiveDelete(d.dataset.cloudDelete);});
+async function cloudResendConfirmation(){const email=$('cloudEmail').value.trim();if(!email){cloudMessage('اكتب البريد الإلكتروني أولاً ثم اضغط إعادة الإرسال.',true);return;}cloudMessage('جارٍ إرسال رسالة التأكيد...');try{const result=await cloudClient.auth.resend({type:'signup',email});if(result.error)throw result.error;cloudMessage('تم طلب إعادة إرسال رسالة التأكيد. افحص الوارد والرسائل غير المرغوب فيها، وقد يستغرق وصولها بضع دقائق.',false,true);}catch(e){cloudMessage('تعذر إعادة إرسال الرسالة: '+(e.message||'خطأ غير معروف')+'. راجع إعدادات SMTP في Supabase إذا تكرر الخطأ.',true);}}
+$('cloudResend').onclick=cloudResendConfirmation;
+$('cloudSignIn').onclick=()=>cloudAuthAction('signin');
+$('cloudSignUp').onclick=()=>cloudAuthAction('signup');
+$('cloudSignOut').onclick=async()=>{const r=await cloudClient.auth.signOut();if(r.error)cloudMessage(r.error.message,true);else cloudSetSession(null);};
+$('cloudRefresh').onclick=renderCloudArchive;
+$('cloudMigrate').onclick=async()=>{
+ if(!cloudSession)return;
+ try{const items=await archiveGetAll();if(!items.length){cloudMessage('لا توجد ملفات محلية لنقلها.');return;}
+ if(!confirm('سيتم رفع '+items.length+' ملفاً إلى السحابة مع الاحتفاظ بالنسخ المحلية. هل تريد المتابعة؟'))return;
+ let done=0;for(const item of items){const file=new File([item.data],item.name,{type:item.type||'application/octet-stream'});await cloudArchiveUpload(file,true);done++;cloudMessage('تم رفع '+done+' من '+items.length+' ملفات...');}
+ cloudMessage('اكتمل رفع '+done+' ملفاً. النسخ المحلية ما زالت محفوظة.');
+ }catch(e){cloudMessage('توقف النقل: '+e.message,true);}
+};
+cloudClient.auth.getSession().then(({data,error})=>{if(error)cloudMessage(error.message,true);cloudSetSession(data.session);});
+cloudClient.auth.onAuthStateChange((_event,session)=>cloudSetSession(session));
+
+</script>
+</body></html>
