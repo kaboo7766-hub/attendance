@@ -90,6 +90,19 @@ table{font-size:.78rem;color:#dce7f2}th,td{padding:9px 10px;border-bottom:1px so
 @media(min-width:761px) and (max-width:1100px){.app-layout{grid-template-columns:minmax(0,1fr) 235px;padding:12px}.side-nav{padding:14px 10px}.side-link{font-size:.8rem;padding:10px 9px}}
 @media(max-width:760px){.app-layout{display:flex;flex-direction:column;padding:0 10px 18px;gap:10px}.side-nav{order:0;position:relative;top:auto;width:100%;height:auto;min-height:0;overflow:visible;padding:10px;border-radius:0 0 14px 14px;display:block}.side-brand{display:flex;flex-direction:row;align-items:center;justify-content:space-between;padding:3px 5px 9px;margin:0 0 8px}.side-brand strong{font-size:.86rem}.side-brand small{display:none}.side-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible}.side-link{width:100%;min-width:0;padding:8px 9px;font-size:.76rem;gap:7px}.side-link .nav-ico{width:26px;height:26px;flex-basis:26px}.workspace{order:1;width:100%;padding-top:0;display:grid;grid-template-columns:1fr;gap:10px}.workspace>.panel,#uploadSection,#cloudSection,#archiveSection,#setup,#employeeSetup,#results{grid-column:1}.workspace #results{display:grid;grid-template-columns:1fr}.foot{order:2}}
 @media(max-width:390px){.side-links{grid-template-columns:1fr}.side-link{padding:8px 10px}}
+
+/* Spreadsheet-style wide attendance table */
+#details.tablewrap,.tablewrap{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:auto;overscroll-behavior-x:contain;direction:rtl;scrollbar-width:thin;scrollbar-color:#4d7898 #14263a}
+#details table,#table{width:max-content;min-width:100%;table-layout:auto;border-collapse:separate;border-spacing:0;white-space:nowrap;direction:rtl}
+#details th,#details td,#table th,#table td{white-space:nowrap;min-width:92px;padding:10px 12px;vertical-align:middle}
+#details th:first-child,#details td:first-child,#table th:first-child,#table td:first-child{min-width:115px}
+#details thead th,#table thead th{position:sticky;top:0;z-index:3;background:#203b55;box-shadow:0 1px 0 #49627a}
+#details tbody tr:hover td,#table tbody tr:hover td{background:#203c53}
+#details::-webkit-scrollbar,.tablewrap::-webkit-scrollbar{height:11px;width:9px}
+#details::-webkit-scrollbar-thumb,.tablewrap::-webkit-scrollbar-thumb{background:#456b89;border-radius:20px;border:2px solid #15263a}
+#details::-webkit-scrollbar-track,.tablewrap::-webkit-scrollbar-track{background:#122338;border-radius:20px}
+@media(max-width:760px){#details.tablewrap,.tablewrap{max-height:68vh;overflow-x:auto}#details th,#details td,#table th,#table td{padding:9px 11px;font-size:.76rem}}
+@media print{#details.tablewrap,.tablewrap{overflow:visible!important;max-height:none!important}#details table,#table{width:100%;min-width:0;white-space:normal}}
 </style>
 </head>
 <body>
