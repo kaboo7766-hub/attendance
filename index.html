@@ -279,6 +279,7 @@ async function renderArchive(){const root=$('archiveList');if(!root)return;try{c
 $('archiveList').addEventListener('click',e=>{const open=e.target.closest('[data-archive-open]'),del=e.target.closest('[data-archive-delete]');if(open)archiveOpen(open.dataset.archiveOpen);if(del)archiveDelete(del.dataset.archiveDelete)});
 $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{await loadAttendanceFile(f);await archiveSave(f);if(cloudSession){try{await cloudArchiveUpload(f,true);cloudMessage('تم حفظ الملف محلياً ورفعه إلى السحابة.')}catch(cloudErr){cloudMessage('حُفظ الملف محلياً، لكن تعذر رفعه للسحابة: '+cloudErr.message,true);}}}catch(err){alert('تعذر قراءة الملف أو حفظه. تأكد من سلامة الملف ومساحة التخزين.')}});
 renderArchive();
+showView('upload');
 $('run').onclick=()=>{
  const nameCol=+$('cName').value,dateCol=+$('cDate').value,timeCols=[...$('timeCols').querySelectorAll('input:checked')].map(x=>+x.value),statusCol=$('cStatus').value===''?null:+$('cStatus').value;
  if(!timeCols.length)return alert('حدد عمود وقت واحد على الأقل.');
