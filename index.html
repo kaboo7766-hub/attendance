@@ -35,7 +35,7 @@ main{max-width:1180px;margin:20px auto;padding:0 15px}.panel{background:var(--ca
 <label class="field">البريد الإلكتروني<input id="cloudEmail" type="email" autocomplete="username" placeholder="name@example.com"></label>
 <label class="field">كلمة المرور<input id="cloudPassword" type="password" autocomplete="current-password" placeholder="كلمة مرور حسابك"></label>
 </div>
-<div class="actions"><button class="primary" id="cloudSignIn">تسجيل الدخول</button><button class="ghost" id="cloudSignUp">إنشاء حساب جديد</button></div>
+<div class="actions"><button class="primary" id="cloudSignIn">تسجيل الدخول</button><button class="ghost" id="cloudSignUp">إنشاء حساب جديد</button><button class="ghost hidden" id="cloudResend">إعادة إرسال رسالة التأكيد</button></div>
 </div>
 <div id="cloudSigned" class="hidden">
 <div class="toolbar"><span id="cloudUser" class="muted"></span><button class="ghost" id="cloudRefresh">تحديث الأرشيف</button><button class="danger" id="cloudSignOut">تسجيل الخروج</button></div>
@@ -321,6 +321,7 @@ async function cloudArchiveDelete(id){
 $('cloudArchiveList').addEventListener('click',e=>{const o=e.target.closest('[data-cloud-open]'),d=e.target.closest('[data-cloud-delete]');if(o)cloudArchiveOpen(o.dataset.cloudOpen);if(d)cloudArchiveDelete(d.dataset.cloudDelete);});
 $('cloudSignIn').onclick=()=>cloudAuthAction('signin');
 $('cloudSignUp').onclick=()=>cloudAuthAction('signup');
+ $('cloudResend').onclick=async()=>{const email=$('cloudEmail').value.trim();if(!email){cloudMessage('اكتب البريد الإلكتروني أولاً.',true);return;}const b=$('cloudResend');b.disabled=true;cloudMessage('جارٍ إعادة إرسال رسالة التأكيد...');try{const r=await cloudClient.auth.resend({type:'signup',email});if(r.error)throw r.error;b.classList.add('success');cloudMessage('تم طلب إعادة إرسال رسالة التأكيد. افحص الوارد وSpam، وقد يستغرق وصولها عدة دقائق.',false,true);}catch(e){cloudMessage('تعذر إعادة الإرسال: '+(e.message||'حاول لاحقاً. إعدادات البريد قد تحتاج مراجعة.'),true);}finally{b.disabled=false;}};
 $('cloudSignOut').onclick=async()=>{const r=await cloudClient.auth.signOut();if(r.error)cloudMessage(r.error.message,true);else cloudSetSession(null);};
 $('cloudRefresh').onclick=renderCloudArchive;
 $('cloudMigrate').onclick=async()=>{
