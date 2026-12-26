@@ -35,7 +35,7 @@ main{max-width:1180px;margin:20px auto;padding:0 15px}.panel{background:var(--ca
 <label class="field">البريد الإلكتروني<input id="cloudEmail" type="email" autocomplete="username" placeholder="name@example.com"></label>
 <label class="field">كلمة المرور<input id="cloudPassword" type="password" autocomplete="current-password" placeholder="كلمة مرور حسابك"></label>
 </div>
-<div class="actions"><button class="primary" id="cloudSignIn">تسجيل الدخول</button><button class="ghost" id="cloudSignUp">إنشاء حساب جديد</button></div>
+<div class="actions"><button class="primary" id="cloudSignIn">تسجيل الدخول</button><button class="ghost" id="cloudSignUp">إنشاء حساب جديد</button><button class="ghost" id="cloudResend">إعادة إرسال رسالة التأكيد</button></div>
 </div>
 <div id="cloudSigned" class="hidden">
 <div class="toolbar"><span id="cloudUser" class="muted"></span><button class="ghost" id="cloudRefresh">تحديث الأرشيف</button><button class="danger" id="cloudSignOut">تسجيل الخروج</button></div>
@@ -262,7 +262,7 @@ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YNF1nFr6oIenECaZOsOcng_cW78h0f6';
 const CLOUD_BUCKET='attendance-archive';
 const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let cloudSession=null;
-function cloudMessage(msg,isError=false){$('cloudStatus').textContent=msg;$('cloudStatus').style.borderRightColor=isError?'#b4233b':'#142b4e';}
+function cloudMessage(msg,isError=false,isSuccess=false){$('cloudStatus').textContent=msg;$('cloudStatus').style.borderRightColor=isError?'#b4233b':isSuccess?'#16845b':'#142b4e';$('cloudStatus').style.background=isError?'#fff0f2':isSuccess?'#e9f7f0':'#eef7fb';$('cloudStatus').style.color=isError?'#b4233b':isSuccess?'#16845b':'#15243b';}
 function cloudSetSession(session){
  cloudSession=session;
  $('cloudAuth').classList.toggle('hidden',!!session);
@@ -277,7 +277,7 @@ async function cloudAuthAction(mode){
  cloudMessage('جارٍ تنفيذ الطلب...');
  const result=mode==='signup'?await cloudClient.auth.signUp({email,password}):await cloudClient.auth.signInWithPassword({email,password});
  if(result.error){cloudMessage(result.error.message,true);return;}
- if(mode==='signup'&&!result.data.session){cloudMessage('تم إنشاء الحساب. افتح رسالة التأكيد في بريدك الإلكتروني ثم سجّل الدخول.');return;}
+ if(mode==='signup'&&!result.data.session){cloudMessage('تم إنشاء الحساب، لكنه ينتظر تأكيد البريد الإلكتروني. اضغط «إعادة إرسال رسالة التأكيد» إذا لم تصلك الرسالة.',false,true);return;}
  cloudSetSession(result.data.session);
 }
 async function cloudArchiveUpload(file,quiet=false){
@@ -319,6 +319,8 @@ async function cloudArchiveDelete(id){
  }catch(e){cloudMessage('تعذر حذف الملف: '+e.message,true);}
 }
 $('cloudArchiveList').addEventListener('click',e=>{const o=e.target.closest('[data-cloud-open]'),d=e.target.closest('[data-cloud-delete]');if(o)cloudArchiveOpen(o.dataset.cloudOpen);if(d)cloudArchiveDelete(d.dataset.cloudDelete);});
+async function cloudResendConfirmation(){const email=$('cloudEmail').value.trim();if(!email){cloudMessage('اكتب البريد الإلكتروني أولاً ثم اضغط إعادة الإرسال.',true);return;}cloudMessage('جارٍ إرسال رسالة التأكيد...');try{const result=await cloudClient.auth.resend({type:'signup',email});if(result.error)throw result.error;cloudMessage('تم طلب إعادة إرسال رسالة التأكيد. افحص الوارد والرسائل غير المرغوب فيها، وقد يستغرق وصولها بضع دقائق.',false,true);}catch(e){cloudMessage('تعذر إعادة إرسال الرسالة: '+(e.message||'خطأ غير معروف')+'. راجع إعدادات SMTP في Supabase إذا تكرر الخطأ.',true);}}
+$('cloudResend').onclick=cloudResendConfirmation;
 $('cloudSignIn').onclick=()=>cloudAuthAction('signin');
 $('cloudSignUp').onclick=()=>cloudAuthAction('signup');
 $('cloudSignOut').onclick=async()=>{const r=await cloudClient.auth.signOut();if(r.error)cloudMessage(r.error.message,true);else cloudSetSession(null);};
