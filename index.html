@@ -309,7 +309,7 @@ $('run').onclick=()=>{
    if(!x.unique.length)nightRowsToRemove.add(x);
    else{x.first=x.unique[0]??null;x.last=x.unique.length>1?x.unique[x.unique.length-1]:null;}
   }
-  nightRowsToAdd.push({name:x.name,day:x.day,raw:nightRaw,unique:nightRaw.slice(),first:nightIn,last:nightOut==null?null:nightOut+1440,missing:nightOut==null?'بصمة حضور فقط':'',late:0,early:0,duplicateCount:0,status:nightOut==null?'حضور':'حضور وانصراف',note:nightOut==null?'عودة إجازة — وردية مسائية، في انتظار بصمة الانصراف':'عودة إجازة — وردية مسائية من 8 مساءً إلى 8 صباحًا',leave:false,generated:false,department:x.department||cfg.department||'عام',shiftStart:20*60,shiftEnd:32*60,_nightShift:true,nightExitDay:nightOut==null?'':nextDay});
+  nightRowsToAdd.push({name:x.name,day:x.day,raw:nightRaw,unique:nightRaw.slice(),first:nightIn,last:nightOut==null?null:nightOut+1440,missing:nightOut==null?'بصمة حضور فقط':'',late:0,early:0,duplicateCount:0,status:nightOut==null?'حضور':'حضور وانصراف',note:nightOut==null?'وردية ليلية — في انتظار بصمة الانصراف':'وردية ليلية من 8 مساءً إلى 8 صباحًا',leave:false,generated:false,department:x.department||cfg.department||'عام',shiftStart:20*60,shiftEnd:32*60,_nightShift:true,nightExitDay:nightOut==null?'':nextDay});
   if(morningRow){
    morningRow.raw=morningRow.raw.filter(t=>t!==nightOut);morningRow.unique=morningRow.unique.filter(t=>t!==nightOut);
    if(!morningRow.unique.length)nightRowsToRemove.add(morningRow);
