@@ -182,6 +182,7 @@ table{font-size:.78rem;color:#dce7f2}th,td{padding:9px 10px;border-bottom:1px so
 <div class="grid">
 <label class="field">عمود اسم / كود الموظف<select id="cName"></select></label>
 <label class="field">عمود التاريخ<select id="cDate"></select></label>
+<label class="field">عمود حالة البصمة<select id="cStatus"><option value="">استنتاج من الوقت</option></select></label>
 <label class="field">بداية الوردية<input id="start" type="time" value="08:00"></label>
 <label class="field">نهاية الوردية<input id="end" type="time" value="20:00"></label>
 <label class="field">سماح التأخير بالدقائق<input id="grace" type="number" min="0" value="15"></label>
@@ -249,9 +250,9 @@ async function loadAttendanceFile(f){
  rawRows=all.slice(hi+1).filter(r=>r.some(v=>v!==''&&v!=null));
  if(!rawRows.length)throw Error('لا توجد بيانات');
  const opts=headers.map((h,i)=>'<option value="'+i+'">'+escapeHTML(h)+'</option>').join('');
- $('cName').innerHTML=opts;$('cDate').innerHTML=opts;
+ $('cName').innerHTML=opts;$('cDate').innerHTML=opts;$('cStatus').innerHTML='<option value="">استنتاج من الوقت</option>'+opts;
  const find=re=>Math.max(0,headers.findIndex(h=>re.test(h)));
- $('cName').value=find(/اسم|name|employee/i);$('cDate').value=find(/تاريخ|date/i);
+ $('cName').value=find(/اسم|name|employee/i);$('cDate').value=find(/تاريخ|date/i);const si=headers.findIndex(h=>/status|حالة|نوع البصمة/i.test(h));$('cStatus').value=si>=0?String(si):'';
  $('timeCols').innerHTML=headers.map((h,i)=>'<label><input type="checkbox" value="'+i+'" '+(/وقت|حضور|انصراف|دخول|خروج|time|clock|in$|out$/i.test(h)?'checked':'')+'> '+escapeHTML(h)+'</label>').join('');
  $('fileInfo').textContent='الملف: '+f.name+' — عدد الصفوف: '+rawRows.length+' — عدد الأعمدة: '+headers.length;
  $('setup').classList.add('hidden');$('employeeSetup').classList.add('hidden');$('results').classList.add('hidden');buildEmployeeEditor();showView('setup');
@@ -267,25 +268,36 @@ $('archiveList').addEventListener('click',e=>{const open=e.target.closest('[data
 $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{await loadAttendanceFile(f);await archiveSave(f);if(cloudSession){try{await cloudArchiveUpload(f,true);cloudMessage('تم حفظ الملف محلياً ورفعه إلى السحابة.')}catch(cloudErr){cloudMessage('حُفظ الملف محلياً، لكن تعذر رفعه للسحابة: '+cloudErr.message,true);}}}catch(err){alert('تعذر قراءة الملف أو حفظه. تأكد من سلامة الملف ومساحة التخزين.')}});
 renderArchive();
 $('run').onclick=()=>{
- const nameCol=+$('cName').value,dateCol=+$('cDate').value,timeCols=[...$('timeCols').querySelectorAll('input:checked')].map(x=>+x.value);
+ const nameCol=+$('cName').value,dateCol=+$('cDate').value,timeCols=[...$('timeCols').querySelectorAll('input:checked')].map(x=>+x.value),statusCol=$('cStatus').value===''?null:+$('cStatus').value;
  if(!timeCols.length)return alert('حدد عمود وقت واحد على الأقل.');
  const start=val('start'),end=val('end'),grace=Math.max(0,+$('grace').value||0);
  if(start==null||end==null)return alert('حدد بداية ونهاية الوردية.');
  const grouped=new Map();
  for(const row of rawRows){
   const name=String(row[nameCol]??'').trim(),day=parseDate(row[dateCol]);if(!name||!day)continue;
-  const key=name+'|'+day;if(!grouped.has(key))grouped.set(key,{name,day,raw:[]});
-  timeCols.forEach(c=>grouped.get(key).raw.push(...parseTimes(row[c])));
+  const key=name+'|'+day;if(!grouped.has(key))grouped.set(key,{name,day,raw:[],ins:[],outs:[],statusSeen:false});
+  const g=grouped.get(key),st=statusCol==null?'':String(row[statusCol]??'').trim().toLowerCase(),times=timeCols.flatMap(c=>parseTimes(row[c]));
+  g.raw.push(...times);
+  if(/^(c\/in|in|check.?in|حضور|دخول)$/.test(st)){g.ins.push(...times);g.statusSeen=true;}
+  else if(/^(c\/out|out|check.?out|انصراف|خروج)$/.test(st)){g.outs.push(...times);g.statusSeen=true;}
  }
  let arr=[...grouped.values()].map(x=>{
-  const raw=x.raw.slice().sort((a,b)=>a-b),unique=[...new Set(raw)];
-  const cfg=employeeSettings[x.name]||{},empStart=cfg.start?Number(cfg.start.slice(0,2))*60+Number(cfg.start.slice(3)):start,empEnd=cfg.end?Number(cfg.end.slice(0,2))*60+Number(cfg.end.slice(3)):end;let first=unique[0]??null,last=unique.length>1?unique[unique.length-1]:null,missing='';
-  if(!unique.length)missing='لا توجد بصمة';
-  else if(unique.length===1){if(Math.abs(first-empStart)<=Math.abs(first-empEnd)){missing='بصمة حضور فقط'}else{last=first;first=null;missing='بصمة انصراف فقط'}}
-  const duplicateCount=$('detectDuplicates').checked?raw.length-unique.length:0;
-  let late=first!=null&&first>empStart+grace?first-empStart:0;
-  let early=last!=null&&last<empEnd?empEnd-last:0;
-  return {name:x.name,day:x.day,raw,unique,first,last,missing,late,early,duplicateCount,status:unique.length?'حضور':'غياب',note:'',leave:false,generated:false,department:cfg.department||'عام',shiftStart:empStart,shiftEnd:empEnd};
+  const raw=x.raw.slice().sort((a,b)=>a-b),unique=[...new Set(raw)],cfg=employeeSettings[x.name]||{};
+  const empStart=cfg.start?Number(cfg.start.slice(0,2))*60+Number(cfg.start.slice(3)):start,empEnd=cfg.end?Number(cfg.end.slice(0,2))*60+Number(cfg.end.slice(3)):end;
+  let first=null,last=null,missing='';
+  if(x.statusSeen){first=x.ins.length?Math.min(...x.ins):null;last=x.outs.length?Math.max(...x.outs):null;
+   if(first==null&&last==null&&unique.length){first=unique[0];missing='حالة البصمة غير معروفة — تحتاج مراجعة';}
+   else if(first==null)missing='بصمة حضور ناقصة — يوجد انصراف فقط';
+   else if(last==null)missing='بصمة انصراف ناقصة — يوجد حضور فقط';
+  }else{first=unique[0]??null;last=unique.length>1?unique[unique.length-1]:null;
+   if(!unique.length)missing='لا توجد بصمة';
+   else if(unique.length===1){const t=unique[0],likelyIn=t<=empStart+180||t>=20*60,likelyOut=(t>=14*60&&t<=16*60)||t>=empEnd-180;
+    if(likelyOut&&!likelyIn){last=t;first=null;missing='بصمة حضور ناقصة — يوجد انصراف فقط';}
+    else{missing='بصمة انصراف ناقصة — يوجد حضور فقط';}
+   }
+  }
+  const duplicateCount=$('detectDuplicates').checked?raw.length-unique.length:0,late=first!=null&&first>empStart+grace?first-empStart:0,early=last!=null&&last<empEnd?empEnd-last:0;
+  return {name:x.name,day:x.day,raw,unique,first,last,missing,late,early,duplicateCount,status:first!=null&&last!=null?'حضور وانصراف':first!=null?'حضور فقط':last!=null?'انصراف فقط':'غياب',note:'',leave:false,generated:false,department:cfg.department||'عام',shiftStart:empStart,shiftEnd:empEnd};
  });
  // فصل الانصراف النهاري عن بداية الوردية الليلية وربط بصمة الصباح بالوردية نفسها.
  // الوردية الليلية المعتمدة: 20:00 إلى 08:00 في اليوم التالي.
@@ -372,23 +384,23 @@ $('run').onclick=()=>{
  records=arr;$('filterFrom').value=from;$('filterTo').value=to;render();showView('dashboard');
 };
 function filtered(){const q=$('search').value.trim().toLowerCase(),f=$('filterFrom').value,t=$('filterTo').value;return records.filter(x=>(!q||x.name.toLowerCase().includes(q))&&(!f||x.day>=f)&&(!t||x.day<=t))}
-function aggregate(list){const m=new Map();for(const x of list){if(!m.has(x.name))m.set(x.name,{name:x.name,days:0,lateDays:0,lateMinutes:0,absence:0,duplicates:0,missing:0,leaves:0});const a=m.get(x.name);if(x.first!=null||x.last!=null)a.days++;if(x.late){a.lateDays++;a.lateMinutes+=x.late}if(!x.unique.length&&!x.leave)a.absence++;a.duplicates+=x.duplicateCount;if(x.missing)a.missing++;if(x._leaveRest)a.leaves++}return [...m.values()]}
+function aggregate(list){const m=new Map();for(const x of list){if(!m.has(x.name))m.set(x.name,{name:x.name,days:0,lateDays:0,lateMinutes:0,absence:0,duplicates:0,missing:0,leaves:0});const a=m.get(x.name);if(x.first!=null||x.last!=null)a.days++;if(x.late){a.lateDays++;a.lateMinutes+=x.late}if(!x.unique.length&&!x.leave)a.absence++;a.duplicates+=x.duplicateCount;if(x.missing&&x.missing!=='لا توجد بصمة'&&!x.leave&&!x._leaveRest)a.missing++;if(x._leaveRest)a.leaves++}return [...m.values()]}
 function getRows(list){
- if(currentTab==='summary')return aggregate(list).map(x=>[x.name,x.days,x.lateDays,x.lateMinutes,x.absence,x.duplicates,x.leaves]);
+ if(currentTab==='summary')return aggregate(list).map(x=>[x.name,x.days,x.lateDays,x.lateMinutes,x.absence,x.missing,x.duplicates,x.leaves]);
  let arr=list;
  if(currentTab==='present')arr=list.filter(x=>x.first!=null||x.last!=null);
  if(currentTab==='absent')arr=list.filter(x=>!x.unique.length&&!x.leave);
  if(currentTab==='late')arr=list.filter(x=>x.late>0);
- if(currentTab==='missing')arr=list.filter(x=>x.missing);
+ if(currentTab==='missing')arr=list.filter(x=>x.missing&&x.missing!=='لا توجد بصمة'&&!x.leave&&!x._leaveRest);
  if(currentTab==='duplicates')arr=list.filter(x=>x.duplicateCount>0);
- if(currentTab==='leave')arr=list.filter(x=>x.leave||x.note);
+ if(currentTab==='leave')arr=list.filter(x=>x._leaveExit||x._leaveRest||x._leaveReturn||x.leaveState);
  return arr.map(x=>[x.name,x.day,hm(x.first),hm(x.last),x.late?hm(x.late):'—',x.first!=null&&x.shiftStart!=null&&x.first<x.shiftStart?hm(x.shiftStart-x.first):'—',x.early,x.duplicateCount,x.status,x.missing,x.note]);
 }
 function render(){
- const list=filtered(),present=list.filter(x=>x.first!=null||x.last!=null).length,late=list.filter(x=>x.late>0).length,abs=list.filter(x=>!x.unique.length&&!x.leave).length,dup=list.reduce((n,x)=>n+x.duplicateCount,0),leave=list.filter(x=>x._leaveRest).length;
- $('stats').innerHTML=[['إجمالي السجلات',list.length],['أيام الحضور',present],['التأخيرات',late],['أيام بدون بصمة',abs],['البصمات المكررة',dup],['الإجازات',leave]].map(([k,v])=>'<div class="stat"><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
+ const list=filtered(),present=list.filter(x=>x.first!=null||x.last!=null).length,late=list.filter(x=>x.late>0).length,abs=list.filter(x=>!x.unique.length&&!x.leave&&!x._leaveRest).length,dup=list.reduce((n,x)=>n+x.duplicateCount,0),leave=list.filter(x=>x._leaveRest).length,missingPunch=list.filter(x=>x.missing&&x.missing!=='لا توجد بصمة'&&!x.leave&&!x._leaveRest).length;
+ $('stats').innerHTML=[['إجمالي السجلات',list.length],['أيام الحضور',present],['التأخيرات',late],['أيام بدون بصمة',abs],['بصمات ناقصة',missingPunch],['البصمات المكررة',dup],['الإجازات',leave]].map(([k,v])=>'<div class="stat"><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
  $('dashBars').innerHTML=[['حضور',present],['تأخير',late],['بدون بصمة',abs],['إجازات',leave],['تكرارات',dup]].map(([label,n])=>'<div class="barline"><span>'+label+'</span><div class="bartrack"><div class="barfill" style="width:'+Math.min(100,n/Math.max(1,list.length)*100)+'%"></div></div><b>'+n+'</b></div>').join('');$('tabs').innerHTML=tabs.map(([id,label])=>'<button data-tab="'+id+'" class="'+(id===currentTab?'active':'')+'">'+label+'</button>').join('');
- const rows=getRows(list),summary=currentTab==='summary',heads=summary?['الموظف','أيام الحضور','مرات التأخير','دقائق التأخير','غياب/بدون بصمة','عدد التكرارات','أيام الإجازة']:['الموظف','القسم','التاريخ','بداية العمل','نهاية العمل','الحضور','الانصراف','كل البصمات المقروءة','وقت التأخير','وقت الحضور المبكر','الخروج المبكر','عدد التكرارات','الحالة','نقص البصمة','الملاحظات','عدد أيام الراحة','تاريخ نزول الإجازة','تاريخ الرجوع','حالة الإجازة'];
+ const rows=getRows(list),summary=currentTab==='summary',heads=summary?['الموظف','أيام الحضور','مرات التأخير','دقائق التأخير','غياب/بدون بصمة','بصمات ناقصة','عدد التكرارات','أيام الإجازة']:['الموظف','القسم','التاريخ','بداية العمل','نهاية العمل','الحضور','الانصراف','كل البصمات المقروءة','وقت التأخير','وقت الحضور المبكر','الخروج المبكر','عدد التكرارات','الحالة','نقص البصمة','الملاحظات','عدد أيام الإجازة','تاريخ نزول الإجازة','تاريخ الرجوع','حالة الإجازة'];
  const detailItems=summary?[]:list.filter(x=>getRows([x]).length);const detailed=summary?rows:detailItems.map(x=>[x.name,x.department||'عام',x.day,hm(x.shiftStart),hm(x.shiftEnd),hm(x.first),hm(x.last),x.raw.map(hm).join(' | '),x.late?hm(x.late):'—',x.first!=null&&x.shiftStart!=null&&x.first<x.shiftStart?hm(x.shiftStart-x.first):'—',x.early,x.duplicateCount,x.status,x.missing,x.note,x.leaveRestDays??'—',x.leaveFrom||'—',x.leaveReturn||'—',x.leaveState||'—','اضغط للتعديل']);displayRows=[heads,...detailed];$('count').textContent='عدد النتائج: '+detailed.length;
  $('table').innerHTML='<thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+detailed.map((r,i)=>{const x=detailItems[i];if(summary)return '<tr>'+r.map(v=>'<td>'+escapeHTML(v)+'</td>').join('')+'</tr>';const isReturn=x.note==='رجوع من إجازة',isMissing=!!x.missing||(!x.unique.length&&!x.leave),isLate=x.late>0,isEarly=x.first!=null&&x.first<x.shiftStart;const cls=x.leave?'row-leave':isMissing?'row-missing':'';return '<tr class="'+cls+'" data-record="'+i+'">'+r.map((v,j)=>{let c='';if((isReturn||x.note==='نزول إجازة')&&(j===5||j===6||j===7||j===11||j===13))c='mark-leave';else if(isMissing&&(j===5||j===6||j===12))c='mark-missing';else if(isLate&&j===8)c=x.late>20?'mark-late-critical':'mark-late';else if(isEarly&&j===9)c='mark-early';return '<td class="'+c+'">'+escapeHTML(v)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody>';
 }
