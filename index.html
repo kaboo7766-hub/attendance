@@ -297,7 +297,7 @@ $('run').onclick=()=>{
    }
   }
   const duplicateCount=$('detectDuplicates').checked?raw.length-unique.length:0,late=first!=null&&first>empStart+grace?first-empStart:0,early=last!=null&&last<empEnd?empEnd-last:0;
-  return {name:x.name,day:x.day,raw,unique,first,last,missing,late,early,duplicateCount,status:first!=null&&last!=null?'حضور وانصراف':first!=null?'حضور فقط':last!=null?'انصراف فقط':'غياب',note:'',leave:false,generated:false,department:cfg.department||'عام',shiftStart:empStart,shiftEnd:empEnd};
+  return {name:x.name,day:x.day,raw,unique,first,last,missing,late,early,duplicateCount,inTimes:x.ins.slice(),outTimes:x.outs.slice(),status:first!=null&&last!=null?'حضور وانصراف':first!=null?'حضور فقط':last!=null?'انصراف فقط':'غياب',note:'',leave:false,generated:false,department:cfg.department||'عام',shiftStart:empStart,shiftEnd:empEnd};
  });
  // فصل الانصراف النهاري عن بداية الوردية الليلية وربط بصمة الصباح بالوردية نفسها.
  // الوردية الليلية المعتمدة: 20:00 إلى 08:00 في اليوم التالي.
@@ -355,8 +355,9 @@ $('run').onclick=()=>{
     for(let j=i+1;j<own.length;j++){
      const candidate=own[j];
      if(candidate.day<=exit.day)continue;
-     const morningReturn=candidate.unique.some(t=>t>=rs&&t<=re);
-     const eveningReturn=!!candidate._nightShift||candidate.unique.some(t=>t>=20*60&&t<24*60);
+     const hasStatusTimes=Array.isArray(candidate.inTimes)&&candidate.inTimes.length+((candidate.outTimes||[]).length)>0;
+     const morningReturn=hasStatusTimes?candidate.inTimes.some(t=>t>=rs&&t<=re):candidate.unique.some(t=>t>=rs&&t<=re);
+     const eveningReturn=!!candidate._nightShift||(hasStatusTimes?candidate.inTimes.some(t=>t>=20*60&&t<24*60):candidate.unique.some(t=>t>=20*60&&t<24*60));
      if(morningReturn||eveningReturn){returned=candidate;break;}
     }
     const endDay=returned?dateAfter(returned.day,-1):coverageEnd;
