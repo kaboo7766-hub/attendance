@@ -103,6 +103,21 @@ table{font-size:.78rem;color:#dce7f2}th,td{padding:9px 10px;border-bottom:1px so
 #details::-webkit-scrollbar-track,.tablewrap::-webkit-scrollbar-track{background:#122338;border-radius:20px}
 @media(max-width:760px){#details.tablewrap,.tablewrap{max-height:68vh;overflow-x:auto}#details th,#details td,#table th,#table td{padding:9px 11px;font-size:.76rem}}
 @media print{#details.tablewrap,.tablewrap{overflow:visible!important;max-height:none!important}#details table,#table{width:100%;min-width:0;white-space:normal}}
+
+/* Employee settings shown as a horizontal spreadsheet */
+#employeeEditor{display:block;width:100%;max-width:100%}
+.employee-table-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:visible;border:1px solid #344b62;border-radius:12px;background:#15263a;direction:rtl}
+.employee-table{width:100%;min-width:680px;border-collapse:collapse;table-layout:fixed;white-space:nowrap}
+.employee-table th,.employee-table td{padding:10px 13px;border-bottom:1px solid #30445b;text-align:right;vertical-align:middle}
+.employee-table th{background:#203b55;color:#eaf4fc;font-size:.82rem}
+.employee-table td{color:#dce7f2}
+.employee-table tr:last-child td{border-bottom:0}
+.employee-table .employee-name{font-weight:700;width:30%;color:#f3f7fb}
+.employee-table input{width:100%;min-width:0;margin:0;padding:9px 10px;border-radius:8px}
+.employee-table td:nth-child(2){width:30%}
+.employee-table td:nth-child(3),.employee-table td:nth-child(4){width:20%}
+.employee-table tbody tr:hover{background:#203c53}
+@media(max-width:760px){.employee-table{min-width:620px}.employee-table th,.employee-table td{padding:8px 9px;font-size:.78rem}}
 </style>
 </head>
 <body>
@@ -197,7 +212,7 @@ function parseTimes(v){
  }).filter(x=>x>=0&&x<1440);
 }
 const val=id=>{const v=$(id).value;const m=v.match(/^(\d{2}):(\d{2})$/);return m?+m[1]*60 + +m[2]:null};
-function buildEmployeeEditor(){const names=[...new Set(rawRows.map(r=>String(r[+$('cName').value]??'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));$('employeeEditor').innerHTML=names.map(name=>{const x=employeeSettings[name]||{};return '<div class="employee-item"><strong>'+escapeHTML(name)+'</strong><label class="field">القسم<input data-emp="'+escapeHTML(name)+'" data-key="department" value="'+escapeHTML(x.department||'عام')+'"></label><div class="grid"><label class="field">بداية العمل<input type="time" data-emp="'+escapeHTML(name)+'" data-key="start" value="'+(x.start||$('start').value)+'"></label><label class="field">نهاية العمل<input type="time" data-emp="'+escapeHTML(name)+'" data-key="end" value="'+(x.end||$('end').value)+'"></label></div></div>'}).join('')} $('employeeEditor').addEventListener('change',e=>{const el=e.target;if(el.dataset.emp){employeeSettings[el.dataset.emp]=employeeSettings[el.dataset.emp]||{};employeeSettings[el.dataset.emp][el.dataset.key]=el.value}});function loadSettings(){try{const s=JSON.parse(localStorage.getItem('attendanceSettings')||'{}');for(const [k,v] of Object.entries(s)){const el=$(k);if(el&&el.type!=='checkbox')el.value=v;else if(el)el.checked=!!v}}catch{}}
+function buildEmployeeEditor(){const names=[...new Set(rawRows.map(r=>String(r[+$('cName').value]??'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));$('employeeEditor').innerHTML='<div class="employee-table-wrap"><table class="employee-table"><thead><tr><th>اسم الموظف</th><th>القسم</th><th>بداية العمل</th><th>نهاية العمل</th></tr></thead><tbody>'+names.map(name=>{const x=employeeSettings[name]||{};return '<tr><td class="employee-name">'+escapeHTML(name)+'</td><td><input data-emp="'+escapeHTML(name)+'" data-key="department" value="'+escapeHTML(x.department||'عام')+'"></td><td><input type="time" data-emp="'+escapeHTML(name)+'" data-key="start" value="'+(x.start||$('start').value)+'"></td><td><input type="time" data-emp="'+escapeHTML(name)+'" data-key="end" value="'+(x.end||$('end').value)+'"></td></tr>'}).join('')+'</tbody></table></div>'}$('employeeEditor').addEventListener('change',e=>{const el=e.target;if(el.dataset.emp){employeeSettings[el.dataset.emp]=employeeSettings[el.dataset.emp]||{};employeeSettings[el.dataset.emp][el.dataset.key]=el.value}});function loadSettings(){try{const s=JSON.parse(localStorage.getItem('attendanceSettings')||'{}');for(const [k,v] of Object.entries(s)){const el=$(k);if(el&&el.type!=='checkbox')el.value=v;else if(el)el.checked=!!v}}catch{}}
 function saveSettings(){const ids=['start','end','grace','leaveStart','leaveEnd','returnStart','returnEnd','fillMissing','detectDuplicates','autoLeave'];const s={};ids.forEach(id=>s[id]=$(id).type==='checkbox'?$(id).checked:$(id).value);localStorage.setItem('attendanceSettings',JSON.stringify(s));alert('تم حفظ الإعدادات على هذا الجهاز.')}
 loadSettings();
 async function loadAttendanceFile(f){
