@@ -309,6 +309,21 @@ $('run').onclick=()=>{
     else{missing='بصمة انصراف ناقصة — يوجد حضور فقط';}
    }
   }
+  // بصمات 14:00–16:00 تُعامل دائمًا كنزول إجازة/انصراف، حتى لو سجّلها الجهاز C/In.
+  const leaveExitTimes=unique.filter(t=>t>=14*60&&t<=16*60);
+  if(leaveExitTimes.length){
+   const leaveSet=new Set(leaveExitTimes);
+   if(x.statusSeen){
+    x.ins=x.ins.filter(t=>!leaveSet.has(t));
+    x.outs=[...x.outs,...leaveExitTimes.filter(t=>!x.outs.includes(t))];
+    first=x.ins.length?Math.min(...x.ins):null;
+    last=x.outs.length?Math.max(...x.outs):null;
+    missing=first==null?'بصمة حضور ناقصة — يوجد انصراف فقط':last==null?'بصمة انصراف ناقصة — يوجد حضور فقط':'';
+   }else if(unique.length===1){
+    first=null;last=leaveExitTimes[leaveExitTimes.length-1];
+    missing='بصمة حضور ناقصة — يوجد انصراف فقط';
+   }
+  }
   const duplicateCount=$('detectDuplicates').checked?raw.length-unique.length:0,late=first!=null&&first>empStart+grace?first-empStart:0,early=last!=null&&last<empEnd?empEnd-last:0;
   return {name:x.name,day:x.day,raw,unique,first,last,missing,late,early,duplicateCount,inTimes:x.ins.slice(),outTimes:x.outs.slice(),status:first!=null&&last!=null?'حضور وانصراف':first!=null?'حضور فقط':last!=null?'انصراف فقط':'غياب',note:'',leave:false,generated:false,department:cfg.department||'عام',shiftStart:empStart,shiftEnd:empEnd};
  });
